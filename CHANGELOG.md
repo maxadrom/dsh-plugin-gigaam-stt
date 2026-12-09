@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.1 — 2026-12-09
+
+- Windows defaults to the CPU backend (`auto`/`gpu` can crash inside some Intel Vulkan drivers — `igvk64.dll` ACCESS_VIOLATION — before the CPU fallback can run).
+- One-shot fallback now survives a native GPU crash: if `auto`/`gpu` dies, it retries on CPU.
+- Windows native crash codes are decoded in the error message (e.g. `ACCESS_VIOLATION`, `DLL_NOT_FOUND`).
+- Control socket is cleanly disabled on Windows (no named pipe yet).
+- Explicit `--model` is passed only when the flat GGUF path exists, so a hub-downloaded model is found without re-downloading.
+
 ## 0.5.0 — 2026-12-09
 
 - Cross-platform prebuilt worker binaries via `optionalDependencies` and a GitHub Actions release matrix: macOS arm64/x64, Linux x64/arm64, Windows x64. No local Rust toolchain required to install.

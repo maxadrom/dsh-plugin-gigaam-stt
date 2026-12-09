@@ -87,7 +87,7 @@ npx gigaam-worker --fetch-model
 | `engineRoot` | `~/.dsh/speech-to-text/gigaam` | корень с `bin/`, `models/`, `control.sock` |
 | `workerPath` | из `bin/` или готового пакета | путь к бинарю воркера |
 | `modelPath` | `<engineRoot>/models/gigaam-v4-e2e-rnnt-Q8_0.gguf` | файл GGUF |
-| `backend` | `auto` | `auto` (GPU, иначе CPU), `gpu`, `cpu` |
+| `backend` | `auto` (Windows: `cpu`) | `auto` (GPU, иначе CPU), `gpu`, `cpu`. На Windows по умолчанию CPU: некоторые Intel Vulkan-драйверы роняют воркер; для GPU задай `gpu` + `WGPU_BACKEND=dx12` |
 | `windowMs` | `24000` | окно нарезки длинных записей |
 | `recycleAfterRequests` | `0` | перезапускать воркер каждые N записей (`0` — никогда) |
 | `allowModelDownload` | `true` | скачать GGUF при старте/первом использовании, если нет |

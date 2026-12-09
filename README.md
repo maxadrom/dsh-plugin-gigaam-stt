@@ -89,7 +89,7 @@ Fields of the `gigaam-stt` entry:
 | `engineRoot` | `~/.dsh/speech-to-text/gigaam` | root with `bin/`, `models/`, `control.sock` |
 | `workerPath` | resolved from `bin/` or the prebuilt package | worker binary path |
 | `modelPath` | `<engineRoot>/models/gigaam-v4-e2e-rnnt-Q8_0.gguf` | GGUF file |
-| `backend` | `auto` | `auto` (GPU, else CPU), `gpu`, `cpu` |
+| `backend` | `auto` (Windows: `cpu`) | `auto` (GPU, else CPU), `gpu`, `cpu`. Windows defaults to CPU because some Intel Vulkan drivers crash the worker; opt into GPU with `gpu` + `WGPU_BACKEND=dx12` |
 | `windowMs` | `24000` | slicing window for long recordings |
 | `recycleAfterRequests` | `0` | restart the worker every N requests (`0` = never) |
 | `allowModelDownload` | `true` | download the GGUF on startup/first use when missing |
