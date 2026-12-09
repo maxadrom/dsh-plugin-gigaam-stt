@@ -162,6 +162,16 @@ GIGAAM_INSTALL_BIN="$HOME/.dsh/speech-to-text/gigaam/bin/gigaam-worker" \
 | Worker is released right after dictation | `maxFootprintBytes` fired: raise the limit or set `0` |
 | `gigaam-ctl` answers `not-running` | the provider is not running or the plugin is off |
 
+## Feedback
+
+Found a bug or missing a feature? The fastest way to get it fixed:
+
+- **Report a problem / suggest a feature**:
+  [GitHub Issues](https://github.com/maxadrom/dsh-plugin-gigaam-stt/issues/new/choose).
+- **One-command diagnostic**: run `npx gigaam-ctl report` — it prints a snapshot
+  (platform, versions, worker/model, live state, worker log tail) and a
+  pre-filled issue URL you can paste into your browser.
+
 ## Limitations
 
 - Languages: Russian and English (`auto`, `ru`, `en`).

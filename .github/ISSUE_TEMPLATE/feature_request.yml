@@ -1,0 +1,27 @@
+name: "✨ Feature request"
+description: "Suggest an improvement or a new capability"
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or idea
+      description: What do you want to do that the plugin can't do today?
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Proposed solution
+      description: How would you like it to work?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any workarounds you've tried?
+  - type: input
+    id: platform
+    attributes:
+      label: Platform (optional)
+      placeholder: e.g. Windows x64

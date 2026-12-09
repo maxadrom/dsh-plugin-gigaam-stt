@@ -1,0 +1,76 @@
+name: "🐞 Bug report"
+description: "Something is broken or not working as expected"
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. The fastest fix comes from a diagnostic
+        snapshot — run this and paste the output in the field below:
+
+        ```bash
+        npx gigaam-ctl report
+        ```
+
+        It also prints a pre-filled issue link you can use instead of this form.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - macOS (Apple Silicon / arm64)
+        - macOS (Intel / x64)
+        - Windows x64
+        - Linux x64
+        - Linux arm64
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: plugin_version
+    attributes:
+      label: Plugin version
+      placeholder: e.g. 0.5.2
+    validations:
+      required: true
+  - type: input
+    id: dsh_version
+    attributes:
+      label: DeepSeek Harness version
+      placeholder: e.g. 0.2.2-rc.5
+    validations:
+      required: true
+  - type: input
+    id: backend
+    attributes:
+      label: Backend
+      description: cpu, gpu or auto (see the gigaam-stt settings)
+      placeholder: cpu
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened?
+      description: What did you expect and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Error message (if any)
+      description: Paste the exact error text from DeepSeek Harness.
+      render: shell
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostic report
+      description: Run `npx gigaam-ctl report` and paste the whole output here.
+      render: shell
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.

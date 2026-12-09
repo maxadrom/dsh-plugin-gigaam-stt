@@ -159,6 +159,16 @@ GIGAAM_INSTALL_BIN="$HOME/.dsh/speech-to-text/gigaam/bin/gigaam-worker" \
 | Воркер выгружается сразу после диктовки | сработал `maxFootprintBytes`: поднять лимит или `0` |
 | `gigaam-ctl` отвечает `not-running` | провайдер не запущен или плагин выключен |
 
+## Обратная связь
+
+Нашли баг или не хватает фичи? Быстрее всего починить так:
+
+- **Баг / предложение**:
+  [GitHub Issues](https://github.com/maxadrom/dsh-plugin-gigaam-stt/issues/new/choose).
+- **Диагностика одной командой**: `npx gigaam-ctl report` — напечатает снимок
+  (платформа, версии, воркер/модель, живое состояние, лог воркера) и готовую
+  ссылку на issue.
+
 ## Ограничения
 
 - Языки: русский и английский (`auto`, `ru`, `en`).

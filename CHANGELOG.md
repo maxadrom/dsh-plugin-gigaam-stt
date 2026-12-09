@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2 — 2026-12-09
+
+- `gigaam-ctl report`: prints a diagnostic snapshot (platform, versions, worker/model, live state, worker stderr tail) and a pre-filled GitHub issue URL — works even when the provider is not running.
+- `gigaam-ctl status` now reports the effective `backend`.
+- GitHub issue forms (bug report / feature request) for structured feedback.
+- READMEs: platform-status table (Linux and Intel Mac marked as CI-built, not runtime-tested) and a Feedback section.
+
 ## 0.5.1 — 2026-12-09
 
 - Windows defaults to the CPU backend (`auto`/`gpu` can crash inside some Intel Vulkan drivers — `igvk64.dll` ACCESS_VIOLATION — before the CPU fallback can run).
