@@ -33,6 +33,23 @@ It is also faster: after a ~1 s cold start (model load), warm transcription is
   CPU everywhere.
 - ~400 MB of RAM for the worker and ~250 MB of disk for the model.
 
+## Platform status
+
+Prebuilt binaries are published for all of the platforms below, but not all of them
+have been runtime-tested yet.
+
+| Platform | Binaries | Runtime-tested |
+|---|---|---|
+| macOS (Apple Silicon, arm64) | ✅ shipped | ✅ verified |
+| Windows x64 | ✅ shipped | ✅ verified (CPU backend) |
+| Linux x64 | ✅ shipped | ⚠️ built in CI, not tested |
+| Linux arm64 | ✅ shipped | ⚠️ built in CI, not tested |
+| macOS (Intel, x64) | ✅ shipped | ⚠️ built in CI, not tested |
+| Windows arm64 | ❌ not shipped | build from source |
+
+If you run it on Linux or on an Intel Mac, please tell us how it went — see
+[Feedback](#feedback).
+
 ## Quick install
 
 1. Open **Plugins** in the left sidebar.
