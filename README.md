@@ -33,25 +33,32 @@ It is also faster: after a ~1 s cold start (model load), warm transcription is
   CPU everywhere.
 - ~400 MB of RAM for the worker and ~250 MB of disk for the model.
 
-## Install
+## Quick install
 
-From the DSH **Discover** page (after adding the plugin-market index), or install the
-npm package directly:
+1. Open **Plugins** in the left sidebar.
+2. Click **Add plugin**.
+3. Enter `dsh-plugin-gigaam-stt` and confirm.
+4. Wait for it to finish, then turn the plugin **on**.
+5. Open the **Voice input** settings.
+6. Under **Recognition service**, select **GigaAM v4 (RNNT)**.
+
+The bundle already sets GigaAM as the default recognizer; the first recording
+downloads the 243 MB model. SenseVoice stays available as a fallback.
+
+## Install from the command line
 
 ```bash
 dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.5.0
 ```
 
-The bundle registers the `gigaam-local` provider with `speechToText` and makes it the
-default recognizer. SenseVoice (`sensevoice-local`) stays registered and can be
-selected again on the **Voice Input** page.
-
-On the first dictation the plugin downloads `gigaam-v4-e2e-rnnt-Q8_0.gguf` (243 MB)
-into the engine directory. To download it ahead of time, run:
+To download the model ahead of the first dictation:
 
 ```bash
 npx gigaam-worker --fetch-model
 ```
+
+The plugin also appears in the **Discover** tab after you add the plugin-market index
+URL (see `PUBLISH.md`).
 
 ## How it works
 
