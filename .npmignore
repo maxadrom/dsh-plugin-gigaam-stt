@@ -1,0 +1,8 @@
+# Development-only material
+test/
+worker/
+.github/
+market-index.json
+**/__pycache__/
+**/*.pyc
+*.tgz

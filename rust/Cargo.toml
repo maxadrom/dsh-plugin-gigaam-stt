@@ -1,0 +1,23 @@
+[package]
+name = "gigaam-worker"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "GigaAM v3 (RNNT) dictation worker for DeepSeek Harness, on wavo + GGUF"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "gigaam-worker"
+path = "src/main.rs"
+
+[dependencies]
+wavo = { version = "=0.7.2", default-features = false, features = ["hub"] }
+serde_json = "1"
+base64 = "0.22"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "GigaAM v4 local dictation (Rust)",
+    "description": "Local Russian and English dictation in a Rust worker: about 400 MB of memory instead of the ~11 GB the Python engine peaked at, with several times faster transcription after a ~1 s cold start. Select gigaam-local on the Voice Input page — it becomes the default recognizer. Audio never leaves your machine; the 243 MB GigaAM v4 model downloads once on first use. macOS uses Metal, Linux and Windows Vulkan/DX12, with a CPU fallback everywhere. Turning the plugin off removes the provider and releases the worker.",
+    "detail": "docs/DETAIL.md"
+  }
+}

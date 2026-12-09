@@ -1,0 +1,17 @@
+# dsh-plugin-gigaam-stt — profile bundle patch.
+#
+# 1) Registers the local GigaAM v4 provider (Rust worker on wavo + GGUF)
+#    next to SenseVoice's `sensevoice-local`. The engine binary and its model
+#    live under the Harness home, so the path follows DSH_HOME instead of
+#    being hard-coded.
+# 2) Makes GigaAM the default recognizer. SenseVoice stays registered and can
+#    be selected again on the Voice Input plugin page at any time.
+- insert:
+    - id: gigaam-stt
+      name: 'dsh-plugin-gigaam-stt'
+      config:
+        engineRoot: !!js dshHomePath('speech-to-text', 'gigaam')
+        prewarm: true
+- id: speech-to-text
+  config:
+    defaultProvider: gigaam-local

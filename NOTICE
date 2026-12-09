@@ -1,0 +1,17 @@
+# Third-party notices
+
+This package (`dsh-plugin-gigaam-stt`) is licensed under the MIT License — see `LICENSE`.
+
+It depends on the following third-party components, each under its own license:
+
+- **GigaAM v4** (Zapformer, e2e RNNT) — speech recognition model.
+  - Weights by Sber AI, published by ai-sage — MIT License.
+  - GGUF conversion `vladkens/gigaam-v4-e2e-rnnt-gguf` — MIT License.
+  - https://huggingface.co/ai-sage/GigaAM-v4
+
+- **wavo** 0.7.2 — speech inference runtime (wgpu: Metal / Vulkan / DX12, CPU fallback).
+  - MIT License.
+  - https://crates.io/crates/wavo
+
+The model is not redistributed in this package; it is downloaded once on first use
+from the pinned source above.

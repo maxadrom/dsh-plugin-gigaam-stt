@@ -1,0 +1,75 @@
+{
+  "name": "dsh-plugin-gigaam-stt",
+  "version": "0.5.0",
+  "description": "Local Russian and English dictation on a Rust worker (GigaAM v4, wavo/GGUF): around 400 MB of memory instead of the ~11 GB of the Python engine, with several times faster warm transcription after a ~1 s cold start",
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "cordis",
+    "speech-to-text",
+    "gigaam",
+    "russian",
+    "rust"
+  ],
+  "author": "maxadrom",
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./control": "./lib/control.mjs",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "gigaam-ctl": "lib/control.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maxadrom/dsh-plugin-gigaam-stt.git"
+  },
+  "homepage": "https://github.com/maxadrom/dsh-plugin-gigaam-stt#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "optionalDependencies": {
+    "@maxadrom/gigaam-worker-darwin-arm64": "0.5.0",
+    "@maxadrom/gigaam-worker-darwin-x64": "0.5.0",
+    "@maxadrom/gigaam-worker-linux-x64-gnu": "0.5.0",
+    "@maxadrom/gigaam-worker-linux-arm64-gnu": "0.5.0",
+    "@maxadrom/gigaam-worker-win32-x64-msvc": "0.5.0"
+  },
+  "files": [
+    "lib/",
+    "locale/",
+    "icon.svg",
+    "docs/",
+    "rust/Cargo.toml",
+    "rust/Cargo.lock",
+    "rust/src/",
+    "scripts/",
+    "cordis.patch.yml",
+    "README.md",
+    "README.ru.md",
+    "CHANGELOG.md",
+    "NOTICE",
+    "LICENSE"
+  ]
+}

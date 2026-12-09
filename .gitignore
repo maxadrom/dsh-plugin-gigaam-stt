@@ -1,0 +1,12 @@
+# Rust build output and local toolchains
+rust/target/
+.toolchains/
+
+# Node
+node_modules/
+
+# Packaging
+*.tgz
+
+# macOS
+.DS_Store

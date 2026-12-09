@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "title": {
+    "en": "maxadrom's DSH plugins",
+    "ru": "Плагины DSH от maxadrom"
+  },
+  "description": {
+    "en": "Community plugins for DeepSeek Harness.",
+    "ru": "Плагины сообщества для DeepSeek Harness."
+  },
+  "metadata": {
+    "categories": {
+      "speech": {
+        "title": {
+          "en": "Speech",
+          "ru": "Речь"
+        }
+      }
+    },
+    "labels": {},
+    "sortKeys": {}
+  },
+  "plugins": [
+    {
+      "name": "dsh-plugin-gigaam-stt",
+      "title": {
+        "en": "GigaAM v4 local dictation (Rust)",
+        "ru": "Локальная диктовка GigaAM v4 (Rust)"
+      },
+      "description": {
+        "en": "Local Russian and English dictation in a Rust worker: ~400 MB of memory instead of the ~11 GB the Python engine peaked at, with several times faster warm transcription after a ~1 s cold start.",
+        "ru": "Локальное распознавание русской и английской речи на Rust-воркере: ~400 МБ памяти вместо ~11 ГБ у Python-движка и в разы более быстрая транскрипция после холодного старта ~1 с."
+      },
+      "icon": "icon.svg",
+      "author": "maxadrom",
+      "homepage": "https://github.com/maxadrom/dsh-plugin-gigaam-stt",
+      "repository": {
+        "url": "https://github.com/maxadrom/dsh-plugin-gigaam-stt"
+      },
+      "metadata": {
+        "category": "speech",
+        "keywords": ["speech-to-text", "gigaam", "russian", "rust"],
+        "labels": [],
+        "sortKeys": {}
+      },
+      "versions": [
+        {
+          "version": "0.5.0",
+          "publishTimestamp": 1796774400,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.5 <0.3.0"
+          }
+        }
+      ]
+    }
+  ]
+}

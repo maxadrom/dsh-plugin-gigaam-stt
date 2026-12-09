@@ -1,0 +1,146 @@
+# dsh-plugin-gigaam-stt
+
+Локальное распознавание русской и английской речи для диктовки DeepSeek Harness на
+**GigaAM v4 e2e RNNT** (Zapformer). Движок — **Rust-воркер на
+[wavo](https://docs.rs/wavo) 0.7.2** (wgpu: Metal / Vulkan / DX12, CPU-фолбэк) с моделью
+**GGUF Q8_0** от transcribe.cpp. Прежний Python/MLX-движок удалён.
+
+## Почему Rust
+
+Python/MLX-движок в простое держал ~3 ГБ и раздувался почти до **11 ГБ** (10,8 ГБ
+Metal-кеша, своп). Rust-воркер держит **около 400 МБ** физической памяти
+(замеры footprint 304–421 МБ) и мгновенно выгружается.
+
+По скорости — холодный старт (~1 с на загрузку модели), зато тёплая транскрипция
+**в разы быстрее** Python: фраза 4,2 с распознаётся за ~35–50 мс.
+
+## Что умеет
+
+- **Готовые бинари** под macOS (arm64/x64), Linux (x64/arm64) и Windows (x64) —
+  ставятся платформенными `optionalDependencies`; Rust не нужен.
+- **Модель 243 МБ скачивается один раз** при первом использовании (MIT, пинится wavo).
+- Тёплый воркер, one-shot failover, ограниченная очередь, footprint-guard,
+  idle-release и локальный control-сокет.
+- Аудио не покидает компьютер и не пишется на диск.
+
+## Требования
+
+- DeepSeek Harness `>=0.2.2-rc.5 <0.3.0`.
+- macOS, Linux или Windows. GPU не обязателен: Metal на macOS, Vulkan/DX12 на
+  Linux/Windows, CPU — везде.
+- ~400 МБ ОЗУ на воркер и ~250 МБ диска на модель.
+
+## Установка
+
+Из страницы **Discover** (после добавления plugin-market индекса) или npm напрямую:
+
+```bash
+dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.5.0
+```
+
+Бандл регистрирует провайдера `gigaam-local` и делает его распознавателем по
+умолчанию. SenseVoice (`sensevoice-local`) остаётся зарегистрированным — его можно
+выбрать обратно на странице **Voice Input**.
+
+При первой диктовке плагин скачает `gigaam-v4-e2e-rnnt-Q8_0.gguf` (243 МБ) в каталог
+движка. Скачать заранее:
+
+```bash
+npx gigaam-worker --fetch-model
+```
+
+## Как это работает
+
+```
+браузер (микрофон) → api-speech-to-text (валидирует base64/WAV)
+                   → ctx.speechToText.transcribe()
+                   → provider.transcribe({audio, language})
+                   → lib/index.js (очередь, один воркер, failover, footprint-guard)
+                   → gigaam-worker (JSON-строки по stdio)
+                   → wavo: wgpu (Metal/Vulkan/DX12) или CPU + GGUF Q8_0 → {text, audioSeconds}
+```
+
+- Тёплый воркер: ~35–50 мс на фразу 4,2 с; 120 с — ~1,3 с.
+- Холодный старт (загрузка модели) — ~1 с.
+- Записи длиннее окна модели (~25 с) режутся по паузам, текст склеивается.
+- Failover: если тёплый воркер упал, запрос уходит в одноразовый
+  `gigaam-worker --once` (~0,8 с) вместо потери диктовки.
+
+## Конфигурация
+
+Патч бандла передаёт `engineRoot` через `dshHomePath`, путь следует за `DSH_HOME`.
+Поля записи `gigaam-stt`:
+
+| Поле | По умолчанию | Смысл |
+|---|---|---|
+| `providerId` | `gigaam-local` | id провайдера в каталоге |
+| `engineRoot` | `~/.dsh/speech-to-text/gigaam` | корень с `bin/`, `models/`, `control.sock` |
+| `workerPath` | из `bin/` или готового пакета | путь к бинарю воркера |
+| `modelPath` | `<engineRoot>/models/gigaam-v4-e2e-rnnt-Q8_0.gguf` | файл GGUF |
+| `backend` | `auto` | `auto` (GPU, иначе CPU), `gpu`, `cpu` |
+| `windowMs` | `24000` | окно нарезки длинных записей |
+| `recycleAfterRequests` | `0` | перезапускать воркер каждые N записей (`0` — никогда) |
+| `allowModelDownload` | `true` | скачать GGUF при старте/первом использовании, если нет |
+| `maxFootprintBytes` | `1610612736` (1,5 ГиБ) | выгрузить воркер при превышении; `0` — выкл. |
+| `modelDir` | `<engineRoot>/models` | каталог с GGUF |
+| `maxAudioBytes` | `8388608` | предел размера WAV |
+| `maxPending` | `4` | одновременных записей в очереди |
+| `startupTimeoutMs` | `120000` | предел на запуск и загрузку модели |
+| `inferenceTimeoutMs` | `60000` | предел на одну диктовку |
+| `idleTimeoutMs` | `600000` | через сколько выгружать процесс (`0` — не выгружать) |
+| `prewarm` | `true` | прогревать воркер при старте |
+| `oneShotFallback` | `true` | разрешить fallback на одноразовый процесс |
+| `controlSocket` | `true` | открывать control-сокет |
+| `controlSocketPath` | `<engineRoot>/control.sock` | путь сокета |
+| `maxLogBytes` | `65536` | сколько держать вывода воркера для диагностики |
+
+## Управление памятью
+
+Пока плагин запущен, рядом с движком открыт control-сокет (права `0600`):
+
+```bash
+npx gigaam-ctl status   # phase, pid, rss/footprint, idleReleaseAt
+npx gigaam-ctl free     # остановить воркер, вернуть freedBytes/freedFootprintBytes
+npx gigaam-ctl wake     # поднять и прогреть, вернуть coldStartMs
+```
+
+Те же операции — через `provider.memory.status()` / `provider.memory.free()`.
+`footprintBytes` снимается `/usr/bin/footprint` на macOS; на других платформах —
+fallback на `rssBytes` или `undefined`.
+
+## Сборка из исходников (по желанию)
+
+Нужно, только если хотите локальный бинарь или неподдерживаемую платформу
+(например, Linux musl). Rust 1.85+ (проверено на 1.100.1):
+
+```bash
+cd dsh-plugin-gigaam-stt
+./scripts/build-rust-worker.sh
+GIGAAM_INSTALL_BIN="$HOME/.dsh/speech-to-text/gigaam/bin/gigaam-worker" \
+  ./scripts/build-rust-worker.sh
+```
+
+## Диагностика
+
+| Симптом | Причина и что делать |
+|---|---|
+| Нет `GigaAM v4 (RNNT)` в списке | бандл выключен: Plugins → dsh-plugin-gigaam-stt → On; при `restart-required` перезапустить |
+| «воркер не найден» | нет готового бинаря под платформу и пусто в `bin/`: собрать из исходников |
+| «файл модели не найден» | скачать GGUF: `npx gigaam-worker --fetch-model` |
+| «GPU не поднялся … пробую CPU» | нет GPU-адаптера — воркер уходит на CPU (~5–10× медленнее) |
+| Первая диктовка долгая | воркер выгрузился по `idleTimeoutMs`: включить `prewarm`, поднять таймаут или `wake` |
+| Текст пустой | запись без речи (тишина) — штатное поведение |
+| Воркер выгружается сразу после диктовки | сработал `maxFootprintBytes`: поднять лимит или `0` |
+| `gigaam-ctl` отвечает `not-running` | провайдер не запущен или плагин выключен |
+
+## Ограничения
+
+- Языки: русский и английский (`auto`, `ru`, `en`).
+- Потокового распознавания нет: DSH передаёт запись целиком.
+- Готовых бинарей нет под Linux musl и Windows arm64 — там сборка из исходников.
+- Control-сокет — провайдерская половина; UI DSH пока не показывает память провайдера.
+
+## Лицензия и атрибуция
+
+MIT — см. `LICENSE`. Веса GigaAM v4 (Сбер AI / ai-sage) и GGUF-конверсия
+(`vladkens/gigaam-v4-e2e-rnnt-gguf`) — MIT; wavo — MIT. См. `NOTICE`.
