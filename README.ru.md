@@ -1,3 +1,5 @@
+[🇬🇧 English](README.md) · [🇷🇺 Русский](README.ru.md)
+
 # dsh-plugin-gigaam-stt
 
 Локальное распознавание русской и английской речи для диктовки DeepSeek Harness на

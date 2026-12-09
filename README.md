@@ -1,3 +1,5 @@
+[🇬🇧 English](README.md) · [🇷🇺 Русский](README.ru.md)
+
 # dsh-plugin-gigaam-stt
 
 Local Russian and English speech recognition for DeepSeek Harness dictation, powered by
