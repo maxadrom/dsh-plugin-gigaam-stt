@@ -28,7 +28,7 @@ It is also faster: after a ~1 s cold start (model load), warm transcription is
 
 ## Requirements
 
-- DeepSeek Harness `>=0.2.2-rc.5 <0.3.0`.
+- DeepSeek Harness `>=0.2.2-rc.5 <0.4.0`.
 - macOS, Linux or Windows. GPU is optional: Metal on macOS, Vulkan/DX12 on Linux/Windows,
   CPU everywhere.
 - ~400 MB of RAM for the worker and ~250 MB of disk for the model.

@@ -64,5 +64,5 @@ same location as the index so the relative `icon` reference resolves.
 
 - The 243 MB model is **not** published; it downloads on first use from the pinned
   `vladkens/gigaam-v4-e2e-rnnt-gguf` source (MIT). See `NOTICE`.
-- `engines.dsh` pins compatibility to `>=0.2.2-rc.5 <0.3.0`; bump it in `package.json`
+- `engines.dsh` pins compatibility to `>=0.2.2-rc.5 <0.4.0`; bump it in `package.json`
   and `market-index.json` together when a new DSH range is supported.

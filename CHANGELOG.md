@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3 — 2026-12-13
+
+- DSH 0.3.x compatibility: widened `engines.dsh` from `<0.3.0` to `<0.4.0`, so the plugin loads on 0.3.0-rc.1 today and stays enabled when 0.3.0 stable ships. Declaration-only change; no code or worker changes.
+
 ## 0.5.2 — 2026-12-09
 
 - `gigaam-ctl report`: prints a diagnostic snapshot (platform, versions, worker/model, live state, worker stderr tail) and a pre-filled GitHub issue URL — works even when the provider is not running.

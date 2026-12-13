@@ -27,7 +27,7 @@ Metal-кеша, своп). Rust-воркер держит **около 400 МБ*
 
 ## Требования
 
-- DeepSeek Harness `>=0.2.2-rc.5 <0.3.0`.
+- DeepSeek Harness `>=0.2.2-rc.5 <0.4.0`.
 - macOS, Linux или Windows. GPU не обязателен: Metal на macOS, Vulkan/DX12 на
   Linux/Windows, CPU — везде.
 - ~400 МБ ОЗУ на воркер и ~250 МБ диска на модель.
