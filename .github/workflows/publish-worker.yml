@@ -1,0 +1,45 @@
+name: publish-worker
+
+# Manual recovery publish of one worker package from a release run's artifact,
+# for when the release workflow uploaded a version but the registry lost it
+# (or any other single-package publish gap). Mirrors publish-main.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      triple:
+        description: 'Worker package to publish (matches the release artifact name)'
+        required: true
+        type: choice
+        options:
+          - darwin-arm64
+          - darwin-x64
+          - linux-x64-gnu
+          - linux-arm64-gnu
+          - win32-x64-msvc
+      run-id:
+        description: 'Release run whose artifact holds the staged binary'
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: https://registry.npmjs.org
+
+      - name: Download the release artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ inputs.run-id }} --name ${{ inputs.triple }} --dir pkg
+
+      - name: Publish the worker package
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: (cd pkg && npm publish --access public)

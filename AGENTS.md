@@ -33,7 +33,7 @@ There is **no `scripts` field in `package.json`** — no `npm test`, lint, typec
 ## Release
 
 - Push a `v*` tag → `.github/workflows/release.yml` builds 5 triples (linux-arm64 via `cross`/Docker), stages binaries into `worker/<triple>/`, then publishes the five worker packages **before** the main package. Requires `NPM_TOKEN`.
-- `.github/workflows/publish-main.yml` is a manual (`workflow_dispatch`) publish of just the main bundle.
+- `.github/workflows/publish-main.yml` is a manual (`workflow_dispatch`) publish of just the main bundle; `.github/workflows/publish-worker.yml` re-publishes one worker package from a release run's artifact (`triple` + `run-id` inputs).
 - The 243 MB model is **not published** — it downloads on first use from the pinned `vladkens/gigaam-v4-e2e-rnnt-gguf` HF source (wavo hub). See `PUBLISH.md`.
 
 ## Gotchas

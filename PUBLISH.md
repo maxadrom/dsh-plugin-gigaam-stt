@@ -40,6 +40,10 @@ directory, then publishes the five worker packages and the main package to npm.
 
 ## Release (manual, without CI)
 
+> If the automated release uploaded a worker package but the registry lost the
+> version, publish just that package from the run's artifact:
+> `gh workflow run publish-worker.yml -f triple=<triple> -f run-id=<run id>`.
+
 When CI is not available, build each target and copy the binary into its package, then
 publish in dependency order:
 
