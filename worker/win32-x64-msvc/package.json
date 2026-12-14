@@ -1,6 +1,6 @@
 {
   "name": "@maxadrom/gigaam-worker-win32-x64-msvc",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Prebuilt GigaAM v4 worker binary for Windows x64 (dsh-plugin-gigaam-stt)",
   "author": "maxadrom",
   "license": "MIT",

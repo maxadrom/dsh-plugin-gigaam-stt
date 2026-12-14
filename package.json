@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-gigaam-stt",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "description": "Local Russian and English dictation on a Rust worker (GigaAM v4, wavo/GGUF): around 400 MB of memory instead of the ~11 GB of the Python engine, with several times faster warm transcription after a ~1 s cold start",
   "keywords": [
     "deepseek",
@@ -50,11 +50,11 @@
     "access": "public"
   },
   "optionalDependencies": {
-    "@maxadrom/gigaam-worker-darwin-arm64": "0.5.0",
-    "@maxadrom/gigaam-worker-darwin-x64": "0.5.0",
-    "@maxadrom/gigaam-worker-linux-x64-gnu": "0.5.0",
-    "@maxadrom/gigaam-worker-linux-arm64-gnu": "0.5.0",
-    "@maxadrom/gigaam-worker-win32-x64-msvc": "0.5.0"
+    "@maxadrom/gigaam-worker-darwin-arm64": "0.6.0",
+    "@maxadrom/gigaam-worker-darwin-x64": "0.6.0",
+    "@maxadrom/gigaam-worker-linux-x64-gnu": "0.6.0",
+    "@maxadrom/gigaam-worker-linux-arm64-gnu": "0.6.0",
+    "@maxadrom/gigaam-worker-win32-x64-msvc": "0.6.0"
   },
   "files": [
     "lib/",

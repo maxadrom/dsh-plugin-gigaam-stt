@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 — 2026-12-13
+
+- Подготовка модели через контракт DSH `preparation`: прогресс скачивания в байтах, отмена (частичный файл остаётся в hub-кэше и докачивается при следующей попытке), шаги `check → model → load` и фазы `unprepared/downloading/loading/ready/failed/cancelled`.
+- `info` теперь отдаёт `setupEstimate` (диск ~256 МБ, память ~400 МБ, 1–10 мин) и `downloadSources` (`https://huggingface.co`, пусто при `allowModelDownload: false`).
+- `transcribe()` возвращает `inferenceSeconds` (замеряет Rust-воркер; fallback на замер в JS для старого бинаря).
+- Воркер получил режимы `--download` (структурированный прогресс/ошибки на stdout) и `--has-model` (проверка модели без сети); `resolve_model` теперь находит модель в hub-снапшоте без перекачивания.
+- Скачивание больше не запускается скрыто из тёплого воркера: `--allow-download` убран из его argv, загрузкой владеет `preparation`.
+- Воркер-пакеты `@maxadrom/gigaam-worker-*` обновлены до 0.6.0 (требуются для `--download`/`--has-model`); публикуются вместе с плагином.
+
 ## 0.5.3 — 2026-12-13
 
 - DSH 0.3.x compatibility: widened `engines.dsh` from `<0.3.0` to `<0.4.0`, so the plugin loads on 0.3.0-rc.1 today and stays enabled when 0.3.0 stable ships. Declaration-only change; no code or worker changes.

@@ -7,6 +7,8 @@ Local Russian and English speech recognition for DeepSeek Harness dictation, pow
 [wavo](https://docs.rs/wavo) 0.7.2 (wgpu: Metal / Vulkan / DX12, with a CPU fallback)
 and a **Q8_0 GGUF** model.
 
+**Author:** [maxadrom](https://vk.ru/maxadrom) — VK.
+
 ## Why Rust
 
 The previous Python/MLX engine idled around 3 GB and ballooned to almost **11 GB**
@@ -21,7 +23,8 @@ It is also faster: after a ~1 s cold start (model load), warm transcription is
 
 - **Prebuilt binaries** for macOS (arm64/x64), Linux (x64/arm64) and Windows (x64) —
   installed as platform-specific `optionalDependencies`; no Rust toolchain required.
-- The **243 MB model downloads once on first use** (MIT, revision-pinned by wavo).
+- The **243 MB model downloads once on first use** (MIT, revision-pinned by wavo), with
+  live progress and a cancel button in the Voice input UI (`preparation` contract).
 - Warm worker, one-shot failover, bounded queue, footprint guard, idle release and a
   local control socket.
 - Audio never leaves the machine and is never written to disk.
@@ -65,7 +68,7 @@ downloads the 243 MB model. SenseVoice stays available as a fallback.
 ## Install from the command line
 
 ```bash
-dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.5.0
+dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.6.0
 ```
 
 To download the model ahead of the first dictation:
@@ -85,7 +88,8 @@ browser (microphone) → speech-to-text API (validates base64/WAV)
                      → provider.transcribe({ audio, language })
                      → lib/index.js (queue, one warm worker, failover, footprint guard)
                      → gigaam-worker (line-delimited JSON over stdio)
-                     → wavo: wgpu (Metal/Vulkan/DX12) or CPU + GGUF Q8_0 → { text, audioSeconds }
+                     → wavo: wgpu (Metal/Vulkan/DX12) or CPU + GGUF Q8_0
+                     → { text, audioSeconds, inferenceSeconds }
 ```
 
 - Warm worker: ~35–50 ms for a 4.2 s phrase; ~1.3 s for 120 s.
@@ -116,6 +120,8 @@ Fields of the `gigaam-stt` entry:
 | `maxPending` | `4` | concurrent requests in the queue |
 | `startupTimeoutMs` | `120000` | startup and model-load deadline |
 | `inferenceTimeoutMs` | `60000` | per-dictation deadline |
+| `downloadTimeoutMs` | `1800000` | model-download deadline for `prepare()` |
+| `progressIntervalMs` | `100` | minimum interval between download-progress updates |
 | `idleTimeoutMs` | `600000` | idle time before releasing the process (`0` = keep) |
 | `prewarm` | `true` | warm the worker at plugin start |
 | `oneShotFallback` | `true` | allow fallback to a one-shot process |
@@ -179,7 +185,7 @@ Found a bug or missing a feature? The fastest way to get it fixed:
 - Linux musl and Windows arm64 are not shipped as prebuilt binaries; build from source
   there.
 - The control socket is a provider-side feature; the DSH UI does not show provider
-  memory yet.
+  memory yet. Model download progress and cancel **are** shown through `preparation`.
 
 ## License and attribution
 

@@ -23,6 +23,7 @@ mod audio;
 use std::io::{self, BufRead, Write};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine as _;
@@ -38,6 +39,9 @@ const DEFAULT_WINDOW_MS: u32 = 24_000;
 /// 8 MiB of WAV in base64 is ~11 MiB; leave room for the JSON envelope.
 const MAX_LINE_BYTES: usize = 16 * 1024 * 1024;
 const DEFAULT_MAX_AUDIO_BYTES: usize = 8 * 1024 * 1024;
+/// Download progress is emitted at most once per this many bytes, so a 255 MB
+/// pull produces a bounded stream of frames instead of one per network chunk.
+const PROGRESS_STEP_BYTES: u64 = 4 * 1024 * 1024;
 
 fn log(message: &str) {
     eprintln!("[gigaam] {message}");
@@ -51,6 +55,8 @@ struct Args {
     window_ms: u32,
     once: bool,
     fetch_model: bool,
+    download: bool,
+    has_model: bool,
     allow_download: bool,
     max_requests: u64,
 }
@@ -70,6 +76,8 @@ fn parse_args() -> Result<Args, String> {
         window_ms: DEFAULT_WINDOW_MS,
         once: false,
         fetch_model: false,
+        download: false,
+        has_model: false,
         allow_download: false,
         max_requests: 0,
     };
@@ -106,13 +114,15 @@ fn parse_args() -> Result<Args, String> {
                     .map_err(|_| "--max-requests: нужно число")?;
             }
             "--fetch-model" => args.fetch_model = true,
+            "--download" => args.download = true,
+            "--has-model" => args.has_model = true,
             "--allow-download" => args.allow_download = true,
             "--once" => args.once = true,
             "--help" | "-h" => {
                 println!(
                     "gigaam-worker [--model PATH] [--model-dir DIR] [--backend auto|gpu|cpu] \
 [--max-audio-bytes N] [--window-ms N] [--max-requests N] [--once] \
-[--fetch-model] [--allow-download]"
+[--fetch-model] [--download] [--has-model] [--allow-download]"
                 );
                 std::process::exit(0);
             }
@@ -128,27 +138,36 @@ fn parse_args() -> Result<Args, String> {
     Ok(args)
 }
 
-/// Locate the GGUF, downloading it once when allowed.
-fn resolve_model(args: &Args) -> Result<PathBuf, String> {
+/// Locate the GGUF without touching the network: an explicit `--model`, the
+/// flat file next to it, or a file the Hugging Face cache already holds.
+fn model_present(args: &Args) -> Option<PathBuf> {
     if let Some(explicit) = &args.model {
         if explicit.is_file() {
-            return Ok(explicit.clone());
+            return Some(explicit.clone());
         }
-        if args.fetch_model || args.allow_download {
-            return pull_model(&args.model_dir);
-        }
-        return Err(format!("файл модели не найден: {}", explicit.display()));
     }
     let candidate = args.model_dir.join(MODEL_FILE);
     if candidate.is_file() {
-        return Ok(candidate);
+        return Some(candidate);
+    }
+    wavo::hub::Hub::at(&args.model_dir).find(MODEL_NAME)
+}
+
+/// Locate the GGUF, downloading it once when allowed.
+fn resolve_model(args: &Args) -> Result<PathBuf, String> {
+    if let Some(path) = model_present(args) {
+        return Ok(path);
     }
     if args.fetch_model || args.allow_download {
         return pull_model(&args.model_dir);
     }
+    let missing = args
+        .model
+        .as_ref()
+        .map(|path| path.display().to_string())
+        .unwrap_or_else(|| args.model_dir.join(MODEL_FILE).display().to_string());
     Err(format!(
-        "файл модели не найден: {} (скачать: gigaam-worker --fetch-model --model-dir {})",
-        candidate.display(),
+        "файл модели не найден: {missing} (скачать: gigaam-worker --fetch-model --model-dir {})",
         args.model_dir.display()
     ))
 }
@@ -174,6 +193,85 @@ fn pull_model(model_dir: &Path) -> Result<PathBuf, String> {
         })
         .map_err(|error| format!("не удалось скачать {MODEL_NAME}: {error}"))?;
     Ok(path)
+}
+
+/// Emit one structured failure frame for the `--download` protocol, mapping
+/// wavo's error variants onto the localized, safe reasons the UI can display.
+fn emit_download_error(error: wavo::Error) {
+    use wavo::Error;
+    match error {
+        Error::Cancelled => emit(json!({ "type": "cancelled" })),
+        Error::UnknownModel { name, .. } => emit(json!({
+            "type": "fatal",
+            "reason": "unknown",
+            "message": format!("неизвестная модель {name}")
+        })),
+        Error::Http { status, message, .. } => {
+            let reason = if status.is_some() { "http" } else { "network" };
+            let payload = match status {
+                Some(code) => json!({
+                    "type": "fatal",
+                    "reason": reason,
+                    "status": code,
+                    "message": message,
+                }),
+                None => json!({ "type": "fatal", "reason": reason, "message": message }),
+            };
+            emit(payload);
+        }
+        Error::Hub(message) => emit(json!({ "type": "fatal", "reason": "integrity", "message": message })),
+        Error::Io(error) => emit(json!({
+            "type": "fatal",
+            "reason": "storage",
+            "message": error.to_string(),
+            "code": format!("{:?}", error.kind()),
+        })),
+        other => emit(json!({ "type": "fatal", "reason": "unknown", "message": other.to_string() })),
+    }
+}
+
+/// `--download`: pull the model with structured, throttled progress frames and
+/// a final `done`/`fatal`/`cancelled` line. Cancellation is the caller's
+/// `SIGTERM`; the partial blob stays in the cache and the next pull resumes it.
+fn download_mode(args: &Args) -> std::process::ExitCode {
+    if let Some(path) = model_present(args) {
+        emit(json!({ "type": "done", "path": path.display().to_string() }));
+        return std::process::ExitCode::SUCCESS;
+    }
+    let hub = wavo::hub::Hub::at(&args.model_dir);
+    let mut last_report = 0u64;
+    match hub.pull(MODEL_NAME, |progress| {
+        if let Some(step) = progress.preparing {
+            emit(json!({ "type": "progress", "phase": "loading", "step": format!("{step:?}") }));
+        } else if progress.retrying.is_some() {
+            emit(json!({
+                "type": "progress",
+                "phase": "downloading",
+                "done": progress.done,
+                "total": progress.total,
+                "retrying": true,
+            }));
+            last_report = progress.done;
+        } else if progress.done >= last_report + PROGRESS_STEP_BYTES || progress.done >= progress.total {
+            last_report = progress.done;
+            emit(json!({
+                "type": "progress",
+                "phase": "downloading",
+                "done": progress.done,
+                "total": progress.total,
+            }));
+        }
+        ControlFlow::Continue(())
+    }) {
+        Ok(path) => {
+            emit(json!({ "type": "done", "path": path.display().to_string() }));
+            std::process::ExitCode::SUCCESS
+        }
+        Err(error) => {
+            emit_download_error(error);
+            std::process::ExitCode::from(1)
+        }
+    }
 }
 
 fn load_model(args: &Args, path: &Path) -> Result<Model, String> {
@@ -203,7 +301,7 @@ fn emit(payload: Value) {
     let _ = stdout.flush();
 }
 
-fn transcribe(model: &Model, request: &Value, args: &Args) -> Result<(String, f32), String> {
+fn transcribe(model: &Model, request: &Value, args: &Args) -> Result<(String, f32, f32), String> {
     let encoded = request
         .get("wav")
         .and_then(Value::as_str)
@@ -220,24 +318,27 @@ fn transcribe(model: &Model, request: &Value, args: &Args) -> Result<(String, f3
     }
     let decoded = audio::decode_wav(&raw)?;
     if decoded.samples.len() < audio::SR / 10 {
-        return Ok((String::new(), decoded.seconds));
+        return Ok((String::new(), decoded.seconds, 0.0));
     }
     let mut options = Options::default();
     options.window_ms = Some(args.window_ms);
+    let started = Instant::now();
     let transcript = model
         .transcribe_long(&decoded.samples, &options, |_| ControlFlow::Continue(()))
         .map_err(|error| format!("ошибка распознавания: {error}"))?;
-    Ok((transcript.text.trim().to_string(), decoded.seconds))
+    let inference_seconds = started.elapsed().as_secs_f32();
+    Ok((transcript.text.trim().to_string(), decoded.seconds, inference_seconds))
 }
 
 fn handle(model: &Model, request: &Value, args: &Args) {
     let id = request.get("id").cloned().unwrap_or(Value::Null);
     match transcribe(model, request, args) {
-        Ok((text, seconds)) => emit(json!({
+        Ok((text, seconds, inference_seconds)) => emit(json!({
             "id": id,
             "type": "result",
             "text": text,
             "audioSeconds": (seconds * 100.0).round() / 100.0,
+            "inferenceSeconds": (inference_seconds * 100.0).round() / 100.0,
         })),
         Err(message) => {
             log(&format!("запрос {id} не выполнен: {message}"));
@@ -276,6 +377,23 @@ fn main() -> std::process::ExitCode {
             return std::process::ExitCode::from(2);
         }
     };
+
+    if args.has_model {
+        return match model_present(&args) {
+            Some(path) => {
+                emit(json!({ "type": "present", "path": path.display().to_string() }));
+                std::process::ExitCode::SUCCESS
+            }
+            None => {
+                emit(json!({ "type": "absent" }));
+                std::process::ExitCode::SUCCESS
+            }
+        };
+    }
+
+    if args.download {
+        return download_mode(&args);
+    }
 
     if args.fetch_model {
         return match resolve_model(&args) {

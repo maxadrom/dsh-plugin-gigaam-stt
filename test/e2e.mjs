@@ -17,7 +17,7 @@
  */
 
 import { execFile, execFileSync, spawn } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -56,6 +56,8 @@ for (let index = 0; index < args.length; index++) {
 function log(line) {
 	console.log(line)
 }
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 const logger = { info: () => {}, debug: () => {}, warn: (...values) => log(`[warn] ${values.join(' ')}`) }
 
@@ -164,6 +166,13 @@ async function providerRun(wavPath) {
 	assert(provider.info.languages.includes('ru'), 'provider does not advertise ru')
 	assert(typeof provider.memory?.status === 'function', 'provider does not expose memory.status')
 	assert(typeof provider.memory?.free === 'function', 'provider does not expose memory.free')
+	assert(provider.info.setupEstimate?.recommendedDiskBytes > 0, 'provider has no setupEstimate.recommendedDiskBytes')
+	assert(Array.isArray(provider.info.downloadSources), 'provider has no downloadSources')
+	assert(typeof provider.preparation?.snapshot === 'function', 'provider has no preparation.snapshot')
+	// The probe is asynchronous when the model sits only in the hub cache:
+	// wait for the inspect() pass instead of asserting 'ready' right away.
+	for (let i = 0; i < 200 && provider.preparation.snapshot().phase !== 'ready'; i++) await sleep(50)
+	assert(provider.preparation.snapshot().phase === 'ready', `unexpected preparation phase: ${provider.preparation.snapshot().phase}`)
 	log(`provider: ${provider.info.id} / ${provider.info.name} / ${provider.info.location}`)
 	if (prewarm) {
 		await new Promise(resolve => setTimeout(resolve, 5000))
@@ -177,6 +186,7 @@ async function providerRun(wavPath) {
 	const first = await provider.transcribe({ audio: wav, language: 'ru' }, new AbortController().signal)
 	const cold = Date.now() - coldStart
 	log(`cold: ${cold} ms -> ${JSON.stringify(first.text)}`)
+	assert(typeof first.inferenceSeconds === 'number' && first.inferenceSeconds >= 0, 'first transcript has no inferenceSeconds')
 
 	const warmStart = Date.now()
 	const second = await provider.transcribe({ audio: wav, language: 'ru' }, new AbortController().signal)
@@ -521,12 +531,89 @@ async function fetchModelRun() {
 	return 0
 }
 
+/** Preparation contract: inspect -> unprepared, transcribe guard, prepare -> download -> cancel. */
+async function preparationRun() {
+	const modelDir = join('/tmp', `gigaam-prep-test-${process.pid}`)
+	rmSync(modelDir, { recursive: true, force: true })
+	mkdirSync(modelDir, { recursive: true })
+
+	// Downloads disabled: inspect reports unprepared, transcribe refuses, prepare fails.
+	{
+		const { ctx, providers, disposers } = fakeContext()
+		apply(ctx, {
+			engineRoot: DEFAULT_ENGINE,
+			workerPath: RUST_WORKER,
+			modelDir,
+			modelPath: join(modelDir, 'gigaam-v4-e2e-rnnt-Q8_0.gguf'),
+			allowModelDownload: false,
+			prewarm: false,
+			idleTimeoutMs: 0,
+			controlSocket: false,
+		})
+		const provider = providers[0]
+		const prep = provider.preparation
+		assert(prep !== undefined, 'provider has no preparation')
+		for (let i = 0; i < 200 && prep.snapshot().phase === 'checking'; i++) await sleep(50)
+		assert(prep.snapshot().phase === 'unprepared', `expected unprepared, got ${prep.snapshot().phase}`)
+
+		const refusal = await provider.transcribe(
+			{ audio: wavFromSamples(new Float32Array(16000)), language: 'ru' },
+			new AbortController().signal,
+		).then(() => undefined, error => error)
+		assert(refusal instanceof Error && refusal.message.includes('не готов'), `transcribe did not refuse: ${refusal?.message}`)
+		log(`guard: ${refusal.message}`)
+
+		prep.prepare()
+		for (let i = 0; i < 200 && prep.snapshot().phase === 'unprepared'; i++) await sleep(50)
+		assert(prep.snapshot().phase === 'failed', `expected failed, got ${prep.snapshot().phase}`)
+		log(`downloads disabled: ${prep.snapshot().message}`)
+		for (const dispose of disposers) await dispose()
+	}
+
+	// Downloads enabled: activation auto-prepares; cancel mid-download.
+	{
+		const { ctx, providers, disposers } = fakeContext()
+		apply(ctx, {
+			engineRoot: DEFAULT_ENGINE,
+			workerPath: RUST_WORKER,
+			modelDir,
+			modelPath: join(modelDir, 'gigaam-v4-e2e-rnnt-Q8_0.gguf'),
+			prewarm: false,
+			idleTimeoutMs: 0,
+			controlSocket: false,
+		})
+		const prep = providers[0].preparation
+		const phases = []
+		const off = prep.subscribe(() => phases.push(prep.snapshot().phase))
+		// Activation auto-prepares; a transient network failure gets one retry.
+		for (let attempt = 0; attempt < 3 && prep.snapshot().phase !== 'downloading'; attempt++) {
+			for (let i = 0; i < 400 && prep.snapshot().phase !== 'downloading' && prep.snapshot().phase !== 'failed'; i++) await sleep(50)
+			if (prep.snapshot().phase === 'downloading') break
+			log(`prepare failed (attempt ${attempt + 1}): ${prep.snapshot().message}; retrying`)
+			prep.prepare()
+		}
+		assert(prep.snapshot().phase === 'downloading', `expected downloading, got ${prep.snapshot().phase} (${phases.join(',')})`)
+		const progress = prep.snapshot()
+		assert(typeof progress.completedBytes === 'number' && progress.totalBytes > 0, 'downloading state has no bytes')
+		log(`prepare: downloading ${progress.completedBytes}/${progress.totalBytes}`)
+
+		await sleep(500)
+		await prep.cancel()
+		assert(prep.snapshot().phase === 'cancelled', `expected cancelled, got ${prep.snapshot().phase}`)
+		log(`cancel: phases ${JSON.stringify(phases)}`)
+		off()
+		for (const dispose of disposers) await dispose()
+	}
+	return 0
+}
+
 async function main() {
 	if (flag('--make-fixtures')) {
 		makeFixtures(positional[0] ?? join(DEFAULT_ENGINE, 'fixtures'))
 		return 0
 	}
 	if (flag('--fetch-model')) return await fetchModelRun()
+	if (flag('--preparation')) return await preparationRun()
 	const fallbackWav = join(DEFAULT_ENGINE, 'fixtures', 'gigaam-fixture.wav')
 	const wavPath = positional[0]
 	if (flag('--memory-growth')) return await memoryGrowthRun(wavPath ?? fallbackWav)
@@ -535,7 +622,7 @@ async function main() {
 	if (wavPath === undefined) {
 		console.error(
 			'usage: node test/e2e.mjs <audio.wav> [--repeat N] [--abort] [--prewarm] '
-			+ '[--rust|--memory|--memory-growth|--footprint-guard|--failover|--queue] '
+			+ '[--rust|--memory|--memory-growth|--footprint-guard|--failover|--queue|--preparation] '
 			+ '[--model PATH] [--cpu] [--fetch-model]',
 		)
 		process.exit(2)

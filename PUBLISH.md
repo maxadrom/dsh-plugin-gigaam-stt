@@ -20,9 +20,9 @@ full release.
 ## Release (automated)
 
 ```bash
-npm version 0.5.0       # bumps package.json + the five worker/*/package.json? no — see below
-git add -A && git commit -m "release v0.5.0"
-git tag v0.5.0
+npm version 0.6.0       # bumps package.json + the five worker/*/package.json? no — see below
+git add -A && git commit -m "release v0.6.0"
+git tag v0.6.0
 git push origin main --tags
 ```
 
@@ -33,6 +33,10 @@ directory, then publishes the five worker packages and the main package to npm.
 > The `version` must match across `package.json` and the five `worker/*/package.json`.
 > `npm version` does not touch the worker packages, so bump them by hand or with a small
 > script before committing.
+>
+> The worker packages **must** ship with the plugin whenever the worker CLI protocol
+> changes (`--download`, `--has-model`, `inferenceSeconds`): the host JS depends on the
+> new flags, so an old binary would fail preparation with "unknown argument".
 
 ## Release (manual, without CI)
 

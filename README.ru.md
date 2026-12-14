@@ -7,6 +7,8 @@
 [wavo](https://docs.rs/wavo) 0.7.2** (wgpu: Metal / Vulkan / DX12, CPU-фолбэк) с моделью
 **GGUF Q8_0** от transcribe.cpp. Прежний Python/MLX-движок удалён.
 
+**Автор:** [maxadrom](https://vk.ru/maxadrom) — ВКонтакте.
+
 ## Почему Rust
 
 Python/MLX-движок в простое держал ~3 ГБ и раздувался почти до **11 ГБ** (10,8 ГБ
@@ -20,7 +22,8 @@ Metal-кеша, своп). Rust-воркер держит **около 400 МБ*
 
 - **Готовые бинари** под macOS (arm64/x64), Linux (x64/arm64) и Windows (x64) —
   ставятся платформенными `optionalDependencies`; Rust не нужен.
-- **Модель 243 МБ скачивается один раз** при первом использовании (MIT, пинится wavo).
+- **Модель 243 МБ скачивается один раз** при первом использовании (MIT, пинится wavo),
+  с живым прогрессом и кнопкой «Отмена» в UI голосового ввода (контракт `preparation`).
 - Тёплый воркер, one-shot failover, ограниченная очередь, footprint-guard,
   idle-release и локальный control-сокет.
 - Аудио не покидает компьютер и не пишется на диск.
@@ -63,7 +66,7 @@ Metal-кеша, своп). Rust-воркер держит **около 400 МБ*
 ## Установка из командной строки
 
 ```bash
-dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.5.0
+dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.6.0
 ```
 
 Скачать модель заранее (до первой диктовки):
@@ -83,7 +86,8 @@ npx gigaam-worker --fetch-model
                    → provider.transcribe({audio, language})
                    → lib/index.js (очередь, один воркер, failover, footprint-guard)
                    → gigaam-worker (JSON-строки по stdio)
-                   → wavo: wgpu (Metal/Vulkan/DX12) или CPU + GGUF Q8_0 → {text, audioSeconds}
+                   → wavo: wgpu (Metal/Vulkan/DX12) или CPU + GGUF Q8_0
+                   → {text, audioSeconds, inferenceSeconds}
 ```
 
 - Тёплый воркер: ~35–50 мс на фразу 4,2 с; 120 с — ~1,3 с.
@@ -113,6 +117,8 @@ npx gigaam-worker --fetch-model
 | `maxPending` | `4` | одновременных записей в очереди |
 | `startupTimeoutMs` | `120000` | предел на запуск и загрузку модели |
 | `inferenceTimeoutMs` | `60000` | предел на одну диктовку |
+| `downloadTimeoutMs` | `1800000` | предел на скачивание модели в `prepare()` |
+| `progressIntervalMs` | `100` | минимальный интервал между обновлениями прогресса |
 | `idleTimeoutMs` | `600000` | через сколько выгружать процесс (`0` — не выгружать) |
 | `prewarm` | `true` | прогревать воркер при старте |
 | `oneShotFallback` | `true` | разрешить fallback на одноразовый процесс |
@@ -175,6 +181,7 @@ GIGAAM_INSTALL_BIN="$HOME/.dsh/speech-to-text/gigaam/bin/gigaam-worker" \
 - Потокового распознавания нет: DSH передаёт запись целиком.
 - Готовых бинарей нет под Linux musl и Windows arm64 — там сборка из исходников.
 - Control-сокет — провайдерская половина; UI DSH пока не показывает память провайдера.
+  Прогресс и отмена скачивания модели **показываются** через `preparation`.
 
 ## Лицензия и атрибуция
 
