@@ -42,6 +42,13 @@ jobs:
         with:
           targets: ${{ matrix.target }}
 
+      - name: Cache GigaAM model (Linux x64)
+        if: matrix.triple == 'linux-x64-gnu'
+        uses: actions/cache@v4
+        with:
+          path: ~/.dsh/speech-to-text/gigaam/models
+          key: gigaam-v4-e2e-rnnt-Q8_0-d139db8fea0461923be7d06b832dcbdcd8288b06
+
       # glibc cross-linker for aarch64 runs through `cross` (Docker).
       - name: Install cross (Linux arm64)
         if: matrix.triple == 'linux-arm64-gnu'
@@ -56,6 +63,11 @@ jobs:
           else
             cargo build --release --target "${{ matrix.target }}"
           fi
+
+      - name: Linux x64 CPU smoke test
+        if: matrix.triple == 'linux-x64-gnu'
+        shell: bash
+        run: bash test/linux-smoke.sh "rust/target/${{ matrix.target }}/release/${{ matrix.bin }}"
 
       - name: Stage binary into the worker package
         shell: bash

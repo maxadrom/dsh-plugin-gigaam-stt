@@ -45,12 +45,15 @@ have been runtime-tested yet.
 |---|---|---|
 | macOS (Apple Silicon, arm64) | ✅ shipped | ✅ verified |
 | Windows x64 | ✅ shipped | ✅ verified (CPU backend) |
-| Linux x64 | ✅ shipped | ⚠️ built in CI, not tested |
+| Linux x64 | ✅ shipped | ✅ verified (CPU fallback; GPU/Vulkan untested) |
 | Linux arm64 | ✅ shipped | ⚠️ built in CI, not tested |
 | macOS (Intel, x64) | ✅ shipped | ⚠️ built in CI, not tested |
 | Windows arm64 | ❌ not shipped | build from source |
 
-If you run it on Linux or on an Intel Mac, please tell us how it went — see
+Linux x64 was verified with the published 0.6.0 binary on Ubuntu 24.04 x64 without a GPU:
+`--backend auto` fell back to CPU (AVX2+FMA) and the transcripts matched macOS. The
+GPU/Vulkan path and Linux arm64 have not been runtime-tested. If you run it on an Intel
+Mac, Linux arm64, or Linux with a GPU, please tell us how it went — see
 [Feedback](#feedback).
 
 ## Quick install
@@ -68,7 +71,7 @@ downloads the 243 MB model. SenseVoice stays available as a fallback.
 ## Install from the command line
 
 ```bash
-dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.6.0
+dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.6.1
 ```
 
 To download the model ahead of the first dictation:
@@ -98,6 +101,13 @@ browser (microphone) → speech-to-text API (validates base64/WAV)
   joined.
 - One-shot failover: if the warm worker dies, the request retries in a short-lived
   `gigaam-worker --once` process (~0.8 s) instead of failing the dictation.
+
+## Hermes integration (command-provider)
+
+Hermes Agent v1.0.3 can use the worker without a Hermes plugin, through the built-in
+`local_command` provider and a wrapper that normalizes input with ffmpeg and calls
+`gigaam-worker --once`. See [docs/HERMES.md](docs/HERMES.md) for configuration, the
+wrapper contract and limitations.
 
 ## Configuration
 
@@ -180,7 +190,15 @@ Found a bug or missing a feature? The fastest way to get it fixed:
 
 ## Limitations
 
-- Languages: Russian and English (`auto`, `ru`, `en`).
+- Languages: Russian and English (`auto`, `ru`, `en`). The `language` request field is
+  accepted but ignored by the worker: GigaAM v4 detects the language itself, and forced
+  language selection is not supported.
+- The worker accepts only uncompressed PCM/float WAV (RIFF/WAVE, PCM 8/16/24/32-bit or
+  float 32/64, including `WAVE_FORMAT_EXTENSIBLE`). OGG/Opus, M4A, MP3, FLAC, AIFF and
+  compressed WAV must be converted to WAV beforehand; sample rate and channel count are
+  arbitrary (the worker downmixes to 16 kHz mono itself).
+- `maxAudioBytes` defaults to 8 MiB — about 4 minutes of 16 kHz mono PCM16 WAV; the JSON
+  line limit is 16 MiB.
 - No streaming recognition: DSH passes the whole recording at once.
 - Linux musl and Windows arm64 are not shipped as prebuilt binaries; build from source
   there.

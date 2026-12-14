@@ -1,0 +1,31 @@
+name: linux-smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Linux x64 CPU smoke
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache GigaAM model
+        uses: actions/cache@v4
+        with:
+          path: ~/.dsh/speech-to-text/gigaam/models
+          key: gigaam-v4-e2e-rnnt-Q8_0-d139db8fea0461923be7d06b832dcbdcd8288b06
+
+      - name: Build worker
+        run: cargo build --release --manifest-path rust/Cargo.toml
+
+      - name: Run Linux CPU smoke test
+        run: bash test/linux-smoke.sh rust/target/release/gigaam-worker

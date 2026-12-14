@@ -205,6 +205,14 @@ mod tests {
     }
 
     #[test]
+    fn rejects_non_wav() {
+        let error = decode_wav(b"AIFF\x00\x00\x00\x04not a riff wave").err().expect("AIFF must be rejected");
+        assert!(error.contains("не WAV"), "unexpected error: {error}");
+        let error = decode_wav(b"OggS\x00\x02").err().expect("OGG must be rejected");
+        assert!(error.contains("не WAV"), "unexpected error: {error}");
+    }
+
+    #[test]
     fn decodes_16k_mono() {
         let samples = vec![0i16; 16_000];
         let raw = wav_pcm16(&samples, 16_000, 1);

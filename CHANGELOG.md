@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.1 — 2026-12-14
+
+- Linux x64 отмечен как проверенный на CPU-фолбэке в `README.md` / `README.ru.md`;
+  добавлен раздел «Linux x64» и сравнение v4/v3 на одинаковых WAV в `rust/VERIFICATION.md`.
+- Добавлен Linux CPU smoke-тест (`test/linux-smoke.sh`, `.github/workflows/linux-smoke.yml`)
+  и прогон в `release.yml` для `linux-x64-gnu`.
+- Документация: интеграция с Hermes через `local_command` (`docs/HERMES.md`), ограничения
+  по формату входа (только несжатый PCM/float WAV), `maxAudioBytes` и полю `language`.
+
 ## 0.6.0 — 2026-12-13
 
 - Подготовка модели через контракт DSH `preparation`: прогресс скачивания в байтах, отмена (частичный файл остаётся в hub-кэше и докачивается при следующей попытке), шаги `check → model → load` и фазы `unprepared/downloading/loading/ready/failed/cancelled`.
