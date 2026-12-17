@@ -28,6 +28,7 @@ It is also faster: after a ~1 s cold start (model load), warm transcription is
 - Warm worker, one-shot failover, bounded queue, footprint guard, idle release and a
   local control socket.
 - Audio never leaves the machine and is never written to disk.
+- **Voice notes**: the worker's file mode (`--file-worker`) and the `transcribe_audio` chat tool for audio files, plus `gigaam-ctl transcribe <file>`. Short recordings (up to 300 s by default) return full text; long ones are saved as `.md` in the project working folder or a configured folder. Audio is decoded in bounded streaming chunks, so memory does not grow with duration; each file runs in a dedicated worker process without blocking dictation.
 
 ## Requirements
 
@@ -71,7 +72,7 @@ downloads the 243 MB model. SenseVoice stays available as a fallback.
 ## Install from the command line
 
 ```bash
-dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.6.1
+dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.7.0
 ```
 
 To download the model ahead of the first dictation:
@@ -132,12 +133,26 @@ Fields of the `gigaam-stt` entry:
 | `inferenceTimeoutMs` | `60000` | per-dictation deadline |
 | `downloadTimeoutMs` | `1800000` | model-download deadline for `prepare()` |
 | `progressIntervalMs` | `100` | minimum interval between download-progress updates |
+| `fileStallTimeoutMs` | `300000` | how long to wait for a file-worker progress frame before treating it as stalled |
 | `idleTimeoutMs` | `600000` | idle time before releasing the process (`0` = keep) |
 | `prewarm` | `true` | warm the worker at plugin start |
 | `oneShotFallback` | `true` | allow fallback to a one-shot process |
 | `controlSocket` | `true` | open the control socket |
 | `controlSocketPath` | `<engineRoot>/control.sock` | socket path |
 | `maxLogBytes` | `65536` | how much worker output to keep for diagnostics |
+
+### Voice notes
+
+Settings are stored in `<engineRoot>/voice-notes.json` and edited in the **Voice notes**
+section on the plugin page: `inlineMaxSeconds` (default 300, `0` — always a file),
+`outputDir` (empty — the project working folder), `timestamps` (timestamps only in saved
+Markdown files, never in short chat text). The `transcribe_audio` tool saves long
+transcripts as `<name>.md`, uses a unique suffix if the name exists, and returns the path
+plus a preview to the agent. CLI on the same core:
+
+```bash
+npx gigaam-ctl transcribe <file> [--mode auto|inline|file] [--out path]
+```
 
 ## Memory control
 
@@ -190,15 +205,18 @@ Found a bug or missing a feature? The fastest way to get it fixed:
 
 ## Limitations
 
-- Languages: Russian and English (`auto`, `ru`, `en`). The `language` request field is
-  accepted but ignored by the worker: GigaAM v4 detects the language itself, and forced
-  language selection is not supported.
-- The worker accepts only uncompressed PCM/float WAV (RIFF/WAVE, PCM 8/16/24/32-bit or
-  float 32/64, including `WAVE_FORMAT_EXTENSIBLE`). OGG/Opus, M4A, MP3, FLAC, AIFF and
-  compressed WAV must be converted to WAV beforehand; sample rate and channel count are
-  arbitrary (the worker downmixes to 16 kHz mono itself).
+- Language: GigaAM v4 detects Russian, English and mixed speech itself. The DSH provider
+  declares only `auto` (`info.languages = ['auto']`), so DSH offers no language selection.
+  The `language` request field is accepted for compatibility but ignored by the worker;
+  forced language selection is not supported.
+- Regular dictation (`speechToText`) still accepts uncompressed PCM/float WAV only
+  (RIFF/WAVE, PCM 8/16/24/32-bit or float 32/64, including `WAVE_FORMAT_EXTENSIBLE`);
+  sample rate and channel count are arbitrary (the worker downmixes to 16 kHz mono). File
+  mode (`transcribe_audio`, `gigaam-ctl transcribe`) additionally reads M4A/AAC, MP3, FLAC,
+  OGG/Vorbis and WAV from disk, without base64. OGG/Opus and AMR are not supported in 0.7.0
+  and return a clear error suggesting conversion.
 - `maxAudioBytes` defaults to 8 MiB — about 4 minutes of 16 kHz mono PCM16 WAV; the JSON
-  line limit is 16 MiB.
+  line limit is 16 MiB. File mode is not subject to this limit.
 - No streaming recognition: DSH passes the whole recording at once.
 - Linux musl and Windows arm64 are not shipped as prebuilt binaries; build from source
   there.

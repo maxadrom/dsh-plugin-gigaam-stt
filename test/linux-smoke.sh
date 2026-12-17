@@ -67,4 +67,43 @@ if [ "$TEXT" != "$EXPECTED" ]; then
   echo "linux CPU smoke failed: transcript mismatch" >&2
   exit 1
 fi
+FILE_TEXT="$(python3 - "$WORKER" "$MODEL_DIR" "$WAV" <<'PY'
+import json
+import subprocess
+import sys
+
+worker, model_dir, wav_path = sys.argv[1:4]
+request = json.dumps({"id": 1, "file": wav_path}) + "\n"
+proc = subprocess.run(
+    [worker, "--file-worker", "--backend", "cpu", "--model-dir", model_dir],
+    input=request,
+    text=True,
+    capture_output=True,
+    timeout=180,
+)
+if proc.stderr:
+    sys.stderr.write(proc.stderr)
+if proc.returncode != 0:
+    sys.exit(f"file worker exited with code {proc.returncode}")
+lines = [line for line in proc.stdout.splitlines() if line.strip()]
+messages = []
+for line in lines:
+    try:
+        messages.append(json.loads(line))
+    except json.JSONDecodeError as error:
+        sys.exit(f"invalid JSON frame: {error}: {line!r}")
+segments = [message.get("text", "") for message in messages if message.get("type") == "segment"]
+result = next((message for message in messages if message.get("type") == "result"), None)
+if result is None:
+    sys.exit(f"no file-mode result: {messages}")
+print(" ".join(segment for segment in segments if segment))
+PY
+)"
+
+echo "file-mode transcript: $FILE_TEXT"
+if [ "$FILE_TEXT" != "$EXPECTED" ]; then
+  echo "expected:   $EXPECTED" >&2
+  echo "linux CPU smoke failed: file-mode transcript mismatch" >&2
+  exit 1
+fi
 echo "linux CPU smoke passed"

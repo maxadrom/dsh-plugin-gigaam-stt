@@ -142,6 +142,8 @@ function fakeContext() {
 			disposers.push(dispose)
 			return dispose
 		},
+		// Optional services (tools/webServer) are absent in this minimal harness.
+		inject() {},
 	}
 	return { ctx, providers, warnings, disposers }
 }
@@ -163,7 +165,7 @@ async function providerRun(wavPath) {
 	const provider = providers[0]
 	assert(provider !== undefined, 'provider was not registered')
 	assert(provider.info.id === 'gigaam-local', `unexpected provider id: ${provider.info.id}`)
-	assert(provider.info.languages.includes('ru'), 'provider does not advertise ru')
+	assert(provider.info.languages.includes('auto'), 'provider does not advertise auto')
 	assert(typeof provider.memory?.status === 'function', 'provider does not expose memory.status')
 	assert(typeof provider.memory?.free === 'function', 'provider does not expose memory.free')
 	assert(provider.info.setupEstimate?.recommendedDiskBytes > 0, 'provider has no setupEstimate.recommendedDiskBytes')

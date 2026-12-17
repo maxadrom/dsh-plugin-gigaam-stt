@@ -19,6 +19,8 @@
 //! Audio never touches the disk: no temp files, no logs of the recording.
 
 mod audio;
+mod audio_file;
+mod file_mode;
 
 use std::io::{self, BufRead, Write};
 use std::ops::ControlFlow;
@@ -59,6 +61,7 @@ struct Args {
     has_model: bool,
     allow_download: bool,
     max_requests: u64,
+    file_worker: bool,
 }
 
 fn default_engine_root() -> PathBuf {
@@ -80,6 +83,7 @@ fn parse_args() -> Result<Args, String> {
         has_model: false,
         allow_download: false,
         max_requests: 0,
+        file_worker: false,
     };
     let mut values = std::env::args().skip(1);
     while let Some(flag) = values.next() {
@@ -118,10 +122,11 @@ fn parse_args() -> Result<Args, String> {
             "--has-model" => args.has_model = true,
             "--allow-download" => args.allow_download = true,
             "--once" => args.once = true,
+            "--file-worker" => args.file_worker = true,
             "--help" | "-h" => {
                 println!(
                     "gigaam-worker [--model PATH] [--model-dir DIR] [--backend auto|gpu|cpu] \
-[--max-audio-bytes N] [--window-ms N] [--max-requests N] [--once] \
+[--max-audio-bytes N] [--window-ms N] [--max-requests N] [--once] [--file-worker] \
 [--fetch-model] [--download] [--has-model] [--allow-download]"
                 );
                 std::process::exit(0);
@@ -294,7 +299,7 @@ fn load_model(args: &Args, path: &Path) -> Result<Model, String> {
     }
 }
 
-fn emit(payload: Value) {
+pub(crate) fn emit(payload: Value) {
     let mut stdout = io::stdout().lock();
     let _ = serde_json::to_writer(&mut stdout, &payload);
     let _ = stdout.write_all(b"\n");
@@ -428,10 +433,9 @@ fn main() -> std::process::ExitCode {
     };
     log(&format!("model loaded from {} on {}", model_path.display(), model.device()));
 
-    let stdin = io::stdin();
-    let mut lines = stdin.lock().lines();
-
     if args.once {
+        let stdin = io::stdin();
+        let mut lines = stdin.lock().lines();
         if let Some(Ok(line)) = lines.next() {
             if let Some(request) = read_request(&line) {
                 handle(&model, &request, &args);
@@ -446,6 +450,12 @@ fn main() -> std::process::ExitCode {
         "modelDir": model_path.parent().unwrap_or(Path::new("")).display().to_string(),
     }));
 
+    if args.file_worker {
+        return file_mode::run(&model, &args);
+    }
+
+    let stdin = io::stdin();
+    let lines = stdin.lock().lines();
     let mut served: u64 = 0;
     for line in lines {
         let line = match line {

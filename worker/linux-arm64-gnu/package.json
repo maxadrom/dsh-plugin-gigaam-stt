@@ -1,6 +1,6 @@
 {
   "name": "@maxadrom/gigaam-worker-linux-arm64-gnu",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Prebuilt GigaAM v4 worker binary for Linux arm64 (glibc) (dsh-plugin-gigaam-stt)",
   "author": "maxadrom",
   "license": "MIT",

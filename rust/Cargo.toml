@@ -3,7 +3,7 @@ name = "gigaam-worker"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.85"
-description = "GigaAM v3 (RNNT) dictation worker for DeepSeek Harness, on wavo + GGUF"
+description = "GigaAM v4 (RNNT) dictation and voice-note worker for DeepSeek Harness, on wavo + GGUF"
 license = "MIT"
 publish = false
 
@@ -15,6 +15,9 @@ path = "src/main.rs"
 wavo = { version = "=0.7.2", default-features = false, features = ["hub"] }
 serde_json = "1"
 base64 = "0.22"
+# Streaming file decoding: the same minimal codec set wavo's CLI builds, without
+# its CLI-only dependencies (whatlang, indicatif, httparse, anyhow).
+symphonia = { version = "0.6.1", default-features = false, features = ["wav", "pcm", "mp3", "isomp4", "aac", "flac", "ogg", "vorbis"] }
 
 [profile.release]
 opt-level = 3

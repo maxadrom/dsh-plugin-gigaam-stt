@@ -1,6 +1,6 @@
 {
   "name": "@maxadrom/gigaam-worker-darwin-arm64",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Prebuilt GigaAM v4 worker binary for macOS arm64 (dsh-plugin-gigaam-stt)",
   "author": "maxadrom",
   "license": "MIT",
