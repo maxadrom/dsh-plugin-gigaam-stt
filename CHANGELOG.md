@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1 — 2026-12-27
+
+- Исправлено описание пакета для npm: укорочено до 255 символов (npm обрезал более длинное посреди слова) и синхронизировано в `package.json`, `locale/en.json`, `locale/ru.json` и `market-index.json`.
+- Обзор плагина в DSH переписан на русский (`docs/DETAIL.md`) и дополнен примерами использования: диктовка в чат, короткие и длинные аудиозаметки, CLI `gigaam-ctl transcribe`, настройки «Голосовых заметок», диагностика. Добавлена английская версия `docs/DETAIL.en.md` для `locale/en.json`.
+- Workflow публикации переведены на Node.js 24 (`release.yml`, `publish-main.yml`, `publish-worker.yml`).
+
 ## 0.8.0 — 2026-12-27
 
 - Поддержка DSH 0.4.0-rc.1: `engines.dsh` расширен с `<0.4.0` до `<0.5.0`, `engines.node` поднят до `^24.22.3 || >=26.13.1` (минимум DSH 0.4); `market-index.json` обновлён.

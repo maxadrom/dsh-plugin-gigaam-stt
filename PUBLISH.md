@@ -22,8 +22,8 @@ full release.
 ```bash
 # bump package.json + the five worker/*/package.json by hand (npm version only bumps the main package)
 # commit and tag:
-git add -A && git commit -m "release v0.8.0"
-git tag v0.8.0
+git add -A && git commit -m "release v0.8.1"
+git tag v0.8.1
 git push origin main --tags
 ```
 

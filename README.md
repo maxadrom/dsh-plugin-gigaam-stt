@@ -44,7 +44,7 @@ GigaAM v4 сама расставляет знаки препинания и р�
 Из командной строки:
 
 ```bash
-dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.8.0
+dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.8.1
 ```
 
 Скачать модель заранее (до первой диктовки):

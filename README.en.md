@@ -43,7 +43,7 @@ The bundle already sets GigaAM as the default recognizer; the first recording do
 From the command line:
 
 ```bash
-dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.8.0
+dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.8.1
 ```
 
 To download the model ahead of the first dictation:
