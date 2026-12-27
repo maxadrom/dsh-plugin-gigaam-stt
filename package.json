@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-gigaam-stt",
   "version": "0.7.0",
-  "description": "Local Russian and English dictation on a Rust worker (GigaAM v4, wavo/GGUF): around 400 MB of memory instead of the ~11 GB of the Python engine, with several times faster warm transcription after a ~1 s cold start",
+  "description": "Lightweight, fast, and smart local dictation for Russian and English: ~400 MB of memory instead of the ~11 GB the Python engine peaked at, a ~1 s cold start, and under a second per minute of audio. Plus audio-file transcription (WAV/MP3/M4A/FLAC/OGG). Audio never leaves your machine.",
   "keywords": [
     "deepseek",
     "deepseek-harness",
@@ -11,6 +11,9 @@
     "speech-to-text",
     "gigaam",
     "russian",
+    "english",
+    "offline",
+    "local",
     "rust"
   ],
   "author": "maxadrom",
@@ -76,7 +79,7 @@
     "scripts/",
     "cordis.patch.yml",
     "README.md",
-    "README.ru.md",
+    "README.en.md",
     "CHANGELOG.md",
     "NOTICE",
     "LICENSE"

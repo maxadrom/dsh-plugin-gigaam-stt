@@ -28,8 +28,8 @@
         "ru": "Локальная диктовка GigaAM v4 (Rust)"
       },
       "description": {
-        "en": "Local Russian and English dictation in a Rust worker: ~400 MB of memory instead of the ~11 GB the Python engine peaked at, with several times faster warm transcription after a ~1 s cold start.",
-        "ru": "Локальное распознавание русской и английской речи на Rust-воркере: ~400 МБ памяти вместо ~11 ГБ у Python-движка и в разы более быстрая транскрипция после холодного старта ~1 с."
+        "en": "Lightweight, fast, and smart local dictation for Russian and English: ~400 MB of memory instead of the ~11 GB the Python engine peaked at, a ~1 s cold start, and under a second per minute of audio. Plus audio-file transcription (WAV/MP3/M4A/FLAC/OGG). Audio never leaves your machine.",
+        "ru": "Лёгкая, быстрая и умная локальная диктовка русской и английской речи: ~400 МБ памяти вместо ~11 ГБ у Python-движка, холодный старт ~1 с, минута аудио — меньше секунды. Плюс расшифровка аудиофайлов (WAV/MP3/M4A/FLAC/OGG). Аудио не покидает компьютер."
       },
       "icon": "icon.svg",
       "author": "maxadrom",
@@ -43,6 +43,9 @@
           "speech-to-text",
           "gigaam",
           "russian",
+          "english",
+          "offline",
+          "local",
           "rust"
         ],
         "labels": [],

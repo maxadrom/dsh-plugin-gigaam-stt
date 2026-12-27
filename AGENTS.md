@@ -49,7 +49,7 @@ There is **no `scripts` field in `package.json`** — no `npm test`, lint, typec
 - The control socket is a **Unix socket** — disabled on Windows (`lib/control.mjs` `ControlServer.start` returns false), so `gigaam-ctl` reports `not-running` there.
 - Memory `footprintBytes` is macOS-only (`/usr/bin/footprint`); other platforms fall back to `rssBytes`/`undefined`.
 - The Rust worker loads the GGUF from the wavo hub's HF snapshot layout; JS passes `--model <path>` only when the flat file already exists.
-- User-facing strings in `lib/` and `rust/` (errors, logs) are **Russian**; UI text lives in `locale/{en,ru}.json`. Keep `README.md` and `README.ru.md` in sync.
+- User-facing strings in `lib/` and `rust/` (errors, logs) are **Russian**; UI text lives in `locale/{en,ru}.json`. Keep `README.md` (Russian, primary on npm) and `README.en.md` (English) in sync.
 - No streaming for dictation: DSH sends the whole recording; recordings longer than the model window (~25 s) are split by pauses and rejoined.
 - File mode (`--file-worker`) is separate from the warm dictation worker: it reads a file path (no base64), decodes in bounded chunks with Symphonia, emits paragraph frames with timestamps, and exits after one job. Formats: WAV, MP3, M4A/AAC, FLAC, OGG/Vorbis; OGG/Opus and AMR are rejected with a clear error.
 - Language is auto-detected by GigaAM (ru/en/mixed). `info.languages` is `['auto']`; the worker protocol accepts `language` only for compatibility and ignores it.
