@@ -75,6 +75,7 @@
     "docs/ARCHITECTURE.md",
     "docs/HERMES.md",
     "docs/DETAIL.md",
+    "docs/DETAIL.en.md",
     "docs/preview.svg",
     "rust/Cargo.toml",
     "rust/Cargo.lock",

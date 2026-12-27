@@ -25,5 +25,6 @@
 
 | Документ | Язык | О чём |
 |---|---|---|
-| [DETAIL.md](DETAIL.md) | EN | Описание для карточки плагина (подключается через `locale/*.json`) |
-| [preview.svg](preview.svg) | — | Иллюстрация для `DETAIL.md` |
+| [DETAIL.md](DETAIL.md) | RU | Обзор и примеры использования для карточки плагина (подключается через `locale/ru.json`) |
+| [DETAIL.en.md](DETAIL.en.md) | EN | То же на английском (подключается через `locale/en.json`) |
+| [preview.svg](preview.svg) | — | Иллюстрация для `DETAIL*.md` |
