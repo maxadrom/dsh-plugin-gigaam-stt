@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-gigaam-stt",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Lightweight, fast, and smart local dictation for Russian and English: ~400 MB of memory instead of the ~11 GB the Python engine peaked at, a ~1 s cold start, and under a second per minute of audio. Plus audio-file transcription (WAV/MP3/M4A/FLAC/OGG). Audio never leaves your machine.",
   "keywords": [
     "deepseek",
@@ -62,17 +62,20 @@
     "access": "public"
   },
   "optionalDependencies": {
-    "@maxadrom/gigaam-worker-darwin-arm64": "0.7.0",
-    "@maxadrom/gigaam-worker-darwin-x64": "0.7.0",
-    "@maxadrom/gigaam-worker-linux-x64-gnu": "0.7.0",
-    "@maxadrom/gigaam-worker-linux-arm64-gnu": "0.7.0",
-    "@maxadrom/gigaam-worker-win32-x64-msvc": "0.7.0"
+    "@maxadrom/gigaam-worker-darwin-arm64": "0.8.0",
+    "@maxadrom/gigaam-worker-darwin-x64": "0.8.0",
+    "@maxadrom/gigaam-worker-linux-x64-gnu": "0.8.0",
+    "@maxadrom/gigaam-worker-linux-arm64-gnu": "0.8.0",
+    "@maxadrom/gigaam-worker-win32-x64-msvc": "0.8.0"
   },
   "files": [
     "lib/",
     "locale/",
     "icon.svg",
-    "docs/",
+    "docs/ARCHITECTURE.md",
+    "docs/HERMES.md",
+    "docs/DETAIL.md",
+    "docs/preview.svg",
     "rust/Cargo.toml",
     "rust/Cargo.lock",
     "rust/src/",

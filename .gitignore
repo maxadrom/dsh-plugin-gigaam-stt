@@ -17,4 +17,3 @@ node_modules/
 # Local agent infrastructure (not published)
 .agents/
 skills-lock.json
-docs/agents/

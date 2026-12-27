@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased — 2026-12-27
+## 0.8.0 — 2026-12-27
 
-- DSH 0.4.0-rc.1 compatibility: widened `engines.dsh` from `<0.4.0` to `<0.5.0` and raised `engines.node` to `^24.22.3 || >=26.13.1` (the DSH 0.4 minimum); `market-index.json` updated for the latest plugin version.
-- Verified on DSH 0.4.0-rc.1: the `speechToText` provider (default `gigaam-local`, preparation progress/cancel/failure, warm + `--once` transcription), the `transcribe_audio` tool (raw `ToolDefinition`, Native tool root), the owner-only `/dsh-plugin-gigaam-stt/api/settings` webServer route, the bundle patch (`!!js dshHomePath`, `defaultProvider`, `dsh.client.inject`) and the Voice notes client section.
-- `transcribe_audio` resolves the project folder through the `workingDirectory` service (`ensure()`, then `get()`) with a `session.header.cwd` fallback for DSH 0.4 (no dependency on the removed `working_directory` delegation API).
+- Поддержка DSH 0.4.0-rc.1: `engines.dsh` расширен с `<0.4.0` до `<0.5.0`, `engines.node` поднят до `^24.22.3 || >=26.13.1` (минимум DSH 0.4); `market-index.json` обновлён.
+- Проверено на DSH 0.4.0-rc.1: провайдер `speechToText` (по умолчанию `gigaam-local`, прогресс/отмена/ошибка подготовки, тёплая и `--once` диктовка), инструмент `transcribe_audio` (сырой `ToolDefinition`, Native tool root), owner-only маршрут `/dsh-plugin-gigaam-stt/api/settings` через `webServer`, патч бандла (`!!js dshHomePath`, `defaultProvider`, `dsh.client.inject`) и клиентская секция «Голосовые заметки».
+- `transcribe_audio` находит рабочую папку проекта через сервис `workingDirectory` (`ensure()`, затем `get()`) с fallback на `session.header.cwd` для DSH 0.4 (без зависимости от удалённого API делегирования `working_directory`).
+- Исправлены права на бинарь воркера в опубликованных worker-пакетах: CI выставляет `+x` после `download-artifact`, проверяет исполнимость до `npm publish` и валит сборку, если в итоговом tarball-е нет `x`-бита (`release.yml`, `publish-worker.yml`, `scripts/verify-worker-package.sh`).
+- Резолвер воркера (`lib/worker-path.mjs`) на POSIX проверяет исполняемость кандидатов, best-effort лечит права через `chmod`, пропускает неисполняемый `engine/bin` в пользу worker-пакета и не трогает явный `workerPath`; на Windows поведение прежнее.
+- Для устаревшего ручного `engine/bin` без `--file-worker` **голосовые заметки** откатываются на исполняемый worker-пакет (если он есть); явный `workerPath` не подменяется.
+- `gigaam-ctl report` показывает выбранный путь воркера, его исполнимость и кандидата из worker-пакета; добавлены автотесты резолвера, fallback файлового режима и CLI.
+- Документация и витрина: README переписан (русский основной + английский `README.en.md`), техническая часть вынесена в `docs/ARCHITECTURE.md`, добавлены `docs/DETAIL.md`, `GLOSSARY.md` и индекс `docs/README.md`; обновлены описания плагина в `locale/*.json` и `market-index.json`. Внутренние исследования и планы убраны из публичного дерева.
 
 ## 0.7.0 — 2026-12-17
 
@@ -14,7 +19,7 @@
 - CLI `gigaam-ctl transcribe <file> [--mode auto|inline|file] [--out path]` на том же ядре, с прогрессом в stderr и отменой по Ctrl-C.
 - Клиентская половина плагина (`lib/client.js`, без сборки): секция «Голосовые заметки» на странице плагина (`plugins.bundle.config`) — порог, папка длинных расшифровок, метки времени. Настройки хранятся в `<engineRoot>/voice-notes.json`, отдаются owner-only endpoint `/dsh-plugin-gigaam-stt/api/settings` (через опциональный `webServer`).
 - Честный язык: GigaAM сама определяет русский, английский и смешанную речь; `info.languages = ['auto']`, выбор языка в DSH убран. Поле `language` в протоколе принимается для совместимости и игнорируется.
-- Документация: исправлено устаревшее утверждение о пунктуации/регистре GigaAM v4 в `docs/research-stt-plugins.md`, уточнены `docs/HERMES.md`, `README*.md`, `AGENTS.md`.
+- Документация: исправлено устаревшее утверждение о пунктуации/регистре GigaAM v4, уточнены `docs/HERMES.md`, `README*.md`, `AGENTS.md`.
 - Все пять worker-пакетов и основной пакет версионируются синхронно 0.7.0.
 
 ## 0.6.1 — 2026-12-14

@@ -43,7 +43,7 @@ The bundle already sets GigaAM as the default recognizer; the first recording do
 From the command line:
 
 ```bash
-dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.7.0
+dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.8.0
 ```
 
 To download the model ahead of the first dictation:
@@ -70,5 +70,6 @@ One-command diagnostic: `npx gigaam-ctl report`.
 
 Technical details — requirements, architecture, configuration, limits, memory control, and
 troubleshooting — live in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The full documentation map is in [docs/README.md](docs/README.md).
 
 **Author:** [maxadrom](https://vk.ru/maxadrom) — VK.

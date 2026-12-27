@@ -153,7 +153,7 @@ GIGAAM_INSTALL_BIN="$HOME/.dsh/speech-to-text/gigaam/bin/gigaam-worker" \
   (RIFF/WAVE, PCM 8/16/24/32 бит или float 32/64, включая `WAVE_FORMAT_EXTENSIBLE`);
   частота и число каналов могут быть любыми (воркер сам сводит в моно 16 кГц). Файловый
   режим (`transcribe_audio`, `gigaam-ctl transcribe`) дополнительно читает M4A/AAC, MP3,
-  FLAC, OGG/Vorbis и WAV с диска без base64. OGG/Opus и AMR в 0.7.0 не поддерживаются —
+  FLAC, OGG/Vorbis и WAV с диска без base64. OGG/Opus и AMR не поддерживаются —
   возвращается понятная ошибка с подсказкой пересохранить файл.
 - `maxAudioBytes` по умолчанию 8 МиБ — это примерно 4 минуты 16 кГц моно PCM16 WAV;
   строка JSON ограничена 16 МиБ. На файловый режим этот лимит не распространяется.

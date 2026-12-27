@@ -20,9 +20,10 @@ full release.
 ## Release (automated)
 
 ```bash
-npm version 0.6.0       # bumps package.json + the five worker/*/package.json? no — see below
-git add -A && git commit -m "release v0.6.0"
-git tag v0.6.0
+# bump package.json + the five worker/*/package.json by hand (npm version only bumps the main package)
+# commit and tag:
+git add -A && git commit -m "release v0.8.0"
+git tag v0.8.0
 git push origin main --tags
 ```
 

@@ -17,7 +17,7 @@ sha256 совпадает с пином `wavo::hub` (`ModelInfo { name: "gigaam-
 
 ## node test/e2e.mjs --rust /tmp/gigaam-fixtures/gigaam-fixture.wav
 ```
-[rust] [gigaam] model loaded from /Users/maksimohapkin/.dsh/speech-to-text/gigaam/models/gigaam-v4-e2e-rnnt-Q8_0.gguf on Apple M4 (Metal, integrated)
+[rust] [gigaam] model loaded from ~/.dsh/speech-to-text/gigaam/models/gigaam-v4-e2e-rnnt-Q8_0.gguf on Apple M4 (Metal, integrated)
 rust ready in 744 ms
 rust cold: 152 ms -> "Привет, это проверка распознавания русской речи в дипсик Хорнессе."
 rust warm: 33 ms -> "Привет, это проверка распознавания русской речи в дипсик Хорнессе."
@@ -25,7 +25,7 @@ rust warm: 33 ms -> "Привет, это проверка распознава�
 
 ## node test/e2e.mjs --rust --cpu /tmp/gigaam-fixtures/gigaam-fixture.wav
 ```
-[rust] [gigaam] model loaded from /Users/maksimohapkin/.dsh/speech-to-text/gigaam/models/gigaam-v4-e2e-rnnt-Q8_0.gguf on CPU (NEON, 10 threads)
+[rust] [gigaam] model loaded from ~/.dsh/speech-to-text/gigaam/models/gigaam-v4-e2e-rnnt-Q8_0.gguf on CPU (NEON, 10 threads)
 rust ready in 66 ms
 rust cold: 136 ms -> "Привет, это проверка распознавания русской речи в дипсик Хорнессе."
 rust warm: 132 ms -> "Привет, это проверка распознавания русской речи в дипсик Хорнессе."
@@ -33,7 +33,7 @@ rust warm: 132 ms -> "Привет, это проверка распознава
 
 ## node test/e2e.mjs --memory-growth /tmp/gigaam-fixtures/gigaam-fixture.wav
 ```
-[rust] [gigaam] model loaded from /Users/maksimohapkin/.dsh/speech-to-text/gigaam/models/gigaam-v4-e2e-rnnt-Q8_0.gguf on Apple M4 (Metal, integrated)
+[rust] [gigaam] model loaded from ~/.dsh/speech-to-text/gigaam/models/gigaam-v4-e2e-rnnt-Q8_0.gguf on Apple M4 (Metal, integrated)
 rust 1s: 164 ms, chars=11, footprint=319 MB
 rust 4s: 48 ms, chars=66, footprint=333 MB
 rust 10s: 73 ms, chars=159, footprint=362 MB
@@ -69,7 +69,7 @@ failover: 809 ms -> "Привет, это проверка распознава�
 
 ## node test/e2e.mjs --fetch-model /tmp/gigaam-fixtures/gigaam-fixture.wav
 ```
-model: /Users/maksimohapkin/.dsh/speech-to-text/gigaam/models/gigaam-v4-e2e-rnnt-Q8_0.gguf
+model: ~/.dsh/speech-to-text/gigaam/models/gigaam-v4-e2e-rnnt-Q8_0.gguf
 ```
 
 ## node test/e2e.mjs /tmp/gigaam-fixtures/gigaam-fixture.wav

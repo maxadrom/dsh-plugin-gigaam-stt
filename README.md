@@ -44,7 +44,7 @@ GigaAM v4 сама расставляет знаки препинания и р�
 Из командной строки:
 
 ```bash
-dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.7.0
+dsh plugin --profile <name> add dsh-plugin-gigaam-stt@0.8.0
 ```
 
 Скачать модель заранее (до первой диктовки):
@@ -71,5 +71,6 @@ npx gigaam-worker --fetch-model
 
 Технические детали — требования, архитектура, конфигурация, лимиты, управление памятью и
 диагностика — вынесены в [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Карта всей документации — [docs/README.md](docs/README.md).
 
 **Автор:** [maxadrom](https://vk.ru/maxadrom) — ВКонтакте.
