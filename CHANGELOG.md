@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2026-12-27
+
+- DSH 0.4.0-rc.1 compatibility: widened `engines.dsh` from `<0.4.0` to `<0.5.0` and raised `engines.node` to `^24.22.3 || >=26.13.1` (the DSH 0.4 minimum); `market-index.json` updated for the latest plugin version.
+- Verified on DSH 0.4.0-rc.1: the `speechToText` provider (default `gigaam-local`, preparation progress/cancel/failure, warm + `--once` transcription), the `transcribe_audio` tool (raw `ToolDefinition`, Native tool root), the owner-only `/dsh-plugin-gigaam-stt/api/settings` webServer route, the bundle patch (`!!js dshHomePath`, `defaultProvider`, `dsh.client.inject`) and the Voice notes client section.
+- `transcribe_audio` resolves the project folder through `ctx.workingDirectory.ensure()` with a `workingDirectory.get()` and `session.header.cwd` fallback for DSH 0.4 (no dependency on the removed `working_directory` delegation API).
+
 ## 0.7.0 — 2026-12-17
 
 - **Голосовые заметки**: новый файловый режим Rust-воркера `--file-worker` — принимает путь к файлу с диска без base64, потоково декодирует M4A/AAC, MP3, FLAC, OGG/Vorbis и WAV (Symphonia) с ограниченной памятью, отдаёт абзацы с таймстемпами по токенам wavo, прогресс и отмену. OGG/Opus и AMR отклоняются с понятной ошибкой.

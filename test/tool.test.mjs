@@ -145,6 +145,43 @@ test('relative path resolves against the session workspace', async () => {
 	assert.equal(result.text, 'Привет, мир.')
 })
 
+test('session cwd from header is used when no workingDirectory service is available (DSH 0.4)', async () => {
+	const { config, workspace } = setup(10)
+	writeFileSync(join(workspace, 'note.m4a'), 'audio bytes')
+	const tool = createTranscribeAudioTool({
+		ctx: { get() { return undefined } }, config, preparation: { async requireReady() {} },
+		getSettings: () => loadSettings(config.engineRoot), logger: undefined,
+	})
+	const agent = { id: 'a', session: { header: { cwd: workspace } } }
+	const result = await tool.execute({ path: 'note.m4a' }, { signal: new AbortController().signal, agent })
+	assert.equal(result.mode, 'inline')
+	assert.equal(result.text, 'Привет, мир.')
+})
+
+test('workingDirectory.get is used when ensure fails', async () => {
+	const { config, workspace } = setup(10)
+	writeFileSync(join(workspace, 'note.m4a'), 'audio bytes')
+	const ctx = {
+		get(name) {
+			if (name === 'workingDirectory') {
+				return {
+					async ensure() { throw new Error('unavailable') },
+					get(session) { return session === undefined ? undefined : workspace },
+				}
+			}
+			return undefined
+		},
+	}
+	const tool = createTranscribeAudioTool({
+		ctx, config, preparation: { async requireReady() {} },
+		getSettings: () => loadSettings(config.engineRoot), logger: undefined,
+	})
+	const agent = { id: 'a', session: { header: { cwd: '/wrong' } } }
+	const result = await tool.execute({ path: 'note.m4a' }, { signal: new AbortController().signal, agent })
+	assert.equal(result.mode, 'inline')
+	assert.equal(result.text, 'Привет, мир.')
+})
+
 test('explicit text/file overrides and preparation failure', async () => {
 	const { config, audio, workspace } = setup(400)
 	const tool = createTranscribeAudioTool({
