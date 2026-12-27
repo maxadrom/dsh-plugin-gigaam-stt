@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "GigaAM v4 local dictation (Rust)",
-    "description": "Lightweight, fast, and smart local dictation for Russian and English: ~400 MB of memory instead of the ~11 GB the Python engine peaked at, a ~1 s cold start, and under a second per minute of audio. Plus audio-file transcription (WAV/MP3/M4A/FLAC/OGG). Audio never leaves your machine.",
+    "description": "Lightweight, fast, and smart local GigaAM v4 dictation for Russian and English in DeepSeek Harness: ~400 MB RAM instead of ~11 GB, ~1 s cold start, under a second per minute. Plus offline audio-file transcription (WAV/MP3/M4A/FLAC/OGG).",
     "detail": "docs/DETAIL.md"
   }
 }

@@ -28,8 +28,8 @@
         "ru": "Локальная диктовка GigaAM v4 (Rust)"
       },
       "description": {
-        "en": "Lightweight, fast, and smart local dictation for Russian and English: ~400 MB of memory instead of the ~11 GB the Python engine peaked at, a ~1 s cold start, and under a second per minute of audio. Plus audio-file transcription (WAV/MP3/M4A/FLAC/OGG). Audio never leaves your machine.",
-        "ru": "Лёгкая, быстрая и умная локальная диктовка русской и английской речи: ~400 МБ памяти вместо ~11 ГБ у Python-движка, холодный старт ~1 с, минута аудио — меньше секунды. Плюс расшифровка аудиофайлов (WAV/MP3/M4A/FLAC/OGG). Аудио не покидает компьютер."
+        "en": "Lightweight, fast, and smart local GigaAM v4 dictation for Russian and English in DeepSeek Harness: ~400 MB RAM instead of ~11 GB, ~1 s cold start, under a second per minute. Plus offline audio-file transcription (WAV/MP3/M4A/FLAC/OGG).",
+        "ru": "Лёгкая, быстрая и умная локальная диктовка GigaAM v4 на русском и английском в DeepSeek Harness: ~400 МБ ОЗУ вместо ~11 ГБ, холодный старт ~1 с, минута аудио — меньше секунды. Плюс офлайн-расшифровка файлов (WAV/MP3/M4A/FLAC/OGG)."
       },
       "icon": "icon.svg",
       "author": "maxadrom",
