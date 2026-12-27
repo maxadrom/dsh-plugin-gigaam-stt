@@ -93,6 +93,21 @@ jobs:
           pattern: '*'
           path: dist
 
+      # upload-artifact does not preserve POSIX file permissions (files come
+      # back as 0644), so restore +x and verify it before publishing.
+      - name: Restore and verify worker binary permissions
+        shell: bash
+        run: |
+          for dir in dist/*/; do
+            binary="$(find "$dir" -maxdepth 1 -type f \( -name gigaam-worker -o -name gigaam-worker.exe \) | head -n 1)"
+            if [ -z "$binary" ]; then
+              echo "no worker binary in $dir" >&2
+              exit 1
+            fi
+            chmod +x "$binary"
+            test -x "$binary"
+          done
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -105,6 +120,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           for d in dist/*/; do
+            bash scripts/verify-worker-package.sh "$d"
             (cd "$d" && npm publish --access public)
           done
           npm publish --access public

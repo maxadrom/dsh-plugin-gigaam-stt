@@ -95,6 +95,17 @@ process.stdin.on('data', chunk => {
 	return { dir, workspace, workerPath: path, audio: join(dir, 'audio.m4a') }
 }
 
+function makeUnsupportedWorker() {
+	const dir = mkdtempSync(join(tmpdir(), 'gigaam-old-worker-'))
+	const path = join(dir, 'old-worker.mjs')
+	writeFileSync(path, `#!/usr/bin/env node
+process.stderr.write('[gigaam] неизвестный аргумент --file-worker\\n')
+process.exit(2)
+`)
+	chmodSync(path, 0o755)
+	return path
+}
+
 function setup(config) {
 	const fake = makeFake({
 		audioSeconds: 10,
@@ -291,6 +302,42 @@ test('abort before worker ready rejects promptly', async () => {
 	const startedAt = Date.now()
 	await assert.rejects(promise, error => error.name === 'AbortError')
 	assert.ok(Date.now() - startedAt < 1500)
+})
+
+test('unsupported engine/bin worker falls back to the worker package binary', async () => {
+	const fake = setup({ audioSeconds: 10 })
+	const oldWorker = makeUnsupportedWorker()
+	const config = { ...fake.config, workerPath: oldWorker, workerPackagePath: fake.workerPath }
+	const result = await transcribeFile({
+		config, settings: fake.settings, file: fake.audio, mode: 'auto', workspaceDir: fake.workspace,
+	})
+	assert.equal(result.mode, 'inline')
+	assert.equal(result.text, 'Первая фраза.\n\nВторая фраза.')
+})
+
+test('explicit workerPath is not replaced when it lacks --file-worker', async () => {
+	const fake = setup({ audioSeconds: 10 })
+	const oldWorker = makeUnsupportedWorker()
+	const config = {
+		...fake.config,
+		workerPath: oldWorker,
+		workerPathExplicit: true,
+		workerPackagePath: fake.workerPath,
+	}
+	await assert.rejects(
+		transcribeFile({ config, settings: fake.settings, file: fake.audio, workspaceDir: fake.workspace }),
+		/не поддерживает файловый режим/,
+	)
+})
+
+test('unsupported worker without a package binary keeps the clear error', async () => {
+	const fake = setup({ audioSeconds: 10 })
+	const oldWorker = makeUnsupportedWorker()
+	const config = { ...fake.config, workerPath: oldWorker, workerPackagePath: '' }
+	await assert.rejects(
+		transcribeFile({ config, settings: fake.settings, file: fake.audio, workspaceDir: fake.workspace }),
+		/не поддерживает файловый режим/,
+	)
 })
 
 test('comments in fake worker compile and workspace is writable', async () => {

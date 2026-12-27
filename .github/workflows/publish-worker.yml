@@ -29,6 +29,8 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -39,7 +41,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh run download ${{ inputs.run-id }} --name ${{ inputs.triple }} --dir pkg --repo ${{ github.repository }}
 
+      # upload-artifact does not preserve POSIX file permissions (files come
+      # back as 0644), so restore +x and verify it before publishing.
+      - name: Restore and verify worker binary permissions
+        shell: bash
+        run: |
+          binary="$(find pkg -maxdepth 1 -type f \( -name gigaam-worker -o -name gigaam-worker.exe \) | head -n 1)"
+          if [ -z "$binary" ]; then
+            echo "no worker binary in pkg" >&2
+            exit 1
+          fi
+          chmod +x "$binary"
+          test -x "$binary"
+
       - name: Publish the worker package
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: (cd pkg && npm publish --access public)
+        run: |
+          bash scripts/verify-worker-package.sh pkg
+          (cd pkg && npm publish --access public)

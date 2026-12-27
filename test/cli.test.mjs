@@ -83,6 +83,33 @@ test('CLI --out forces file mode and overwrites explicit destination', () => {
 	assert.ok(readFileSync(out, 'utf8').includes('Привет из CLI.'))
 })
 
+test('CLI report shows worker executability and worker-package candidate', () => {
+	const { workspace, engineRoot } = setup()
+	const binDir = join(engineRoot, 'bin')
+	mkdirSync(binDir, { recursive: true })
+	const binary = join(binDir, process.platform === 'win32' ? 'gigaam-worker.exe' : 'gigaam-worker')
+	writeFileSync(binary, '#!/bin/sh\nexit 0\n')
+	chmodSync(binary, 0o755)
+	const result = run(['report'], workspace, engineRoot)
+	assert.equal(result.status, 0, result.stderr)
+	assert.match(result.stdout, /worker\s+:/)
+	assert.match(result.stdout, /package\s+:/)
+	if (process.platform !== 'win32') assert.match(result.stdout, /\[executable\]/)
+})
+
+test('CLI explicit --worker is not replaced when it lacks --file-worker', () => {
+	const { workspace, engineRoot, audio, dir } = setup()
+	const oldWorker = join(dir, 'old-worker.mjs')
+	writeFileSync(oldWorker, `#!/usr/bin/env node
+process.stderr.write('[gigaam] неизвестный аргумент --file-worker\\n')
+process.exit(2)
+`)
+	chmodSync(oldWorker, 0o755)
+	const result = run(['transcribe', audio, '--mode', 'inline', '--worker', oldWorker], workspace, engineRoot)
+	assert.equal(result.status, 1)
+	assert.match(result.stderr, /не поддерживает файловый режим/)
+})
+
 test('CLI argument errors and missing file', () => {
 	const { workspace, engineRoot, audio, worker } = setup()
 	const badMode = run(['transcribe', audio, '--mode', 'wat', '--worker', worker], workspace, engineRoot)
