@@ -142,11 +142,15 @@ fn parse_args() -> Result<Args, String> {
             "--allow-download" => args.allow_download = true,
             "--once" => args.once = true,
             "--file-worker" => args.file_worker = true,
+            "--version" => {
+                println!("gigaam-worker {}", env!("CARGO_PKG_VERSION"));
+                std::process::exit(0);
+            }
             "--help" | "-h" => {
                 println!(
                     "gigaam-worker [--model PATH] [--model-dir DIR] [--backend auto|gpu|cpu] \
 [--max-audio-bytes N] [--window-ms N] [--max-requests N] [--once] [--file-worker] \
-[--fetch-model] [--download] [--has-model] [--allow-download]"
+[--fetch-model] [--download] [--has-model] [--allow-download] [--version]"
                 );
                 std::process::exit(0);
             }

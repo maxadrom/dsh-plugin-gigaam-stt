@@ -1,6 +1,6 @@
 [package]
 name = "gigaam-worker"
-version = "0.1.0"
+version = "0.8.1"
 edition = "2021"
 rust-version = "1.85"
 description = "GigaAM v4 (RNNT) dictation and voice-note worker for DeepSeek Harness, on wavo + GGUF"

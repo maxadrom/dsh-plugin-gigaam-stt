@@ -53,7 +53,7 @@ fn reject_known_unsupported(path: &Path) -> Result<(), FileError> {
     if bytes.starts_with(b"#!AMR") || ext == "amr" || ext == "awb" {
         return Err(FileError::new(
             "unsupported-format",
-            "формат AMR/AMR-WB не поддерживается в 0.7.0. Пересохраните запись в M4A, WAV, MP3, FLAC или OGG/Vorbis.",
+            "формат AMR/AMR-WB не поддерживается. Пересохраните запись в M4A, WAV, MP3, FLAC или OGG/Vorbis.",
         ));
     }
     if bytes.starts_with(b"OggS") && bytes.windows(8).any(|window| window == b"OpusHead")
@@ -62,7 +62,7 @@ fn reject_known_unsupported(path: &Path) -> Result<(), FileError> {
     {
         return Err(FileError::new(
             "unsupported-format",
-            "формат OGG/Opus не поддерживается в 0.7.0. Пересохраните запись в M4A, WAV, MP3, FLAC или OGG/Vorbis.",
+            "формат OGG/Opus не поддерживается. Пересохраните запись в M4A, WAV, MP3, FLAC или OGG/Vorbis.",
         ));
     }
     // Raw ADTS AAC: 12-bit sync word 0xFFF and layer bits 00.
@@ -73,7 +73,7 @@ fn reject_known_unsupported(path: &Path) -> Result<(), FileError> {
     {
         return Err(FileError::new(
             "unsupported-format",
-            "сырой поток AAC/ADTS не поддерживается в 0.7.0. Сохраните запись в контейнер M4A (.m4a).",
+            "сырой поток AAC/ADTS не поддерживается. Сохраните запись в контейнер M4A (.m4a).",
         ));
     }
     Ok(())

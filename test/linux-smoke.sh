@@ -24,6 +24,7 @@ fi
 
 mkdir -p "$MODEL_DIR"
 echo "model dir: $MODEL_DIR"
+"$WORKER" --version
 "$WORKER" --fetch-model --model-dir "$MODEL_DIR" >/dev/null
 
 TEXT="$(python3 - "$WORKER" "$MODEL_DIR" "$WAV" <<'PY'

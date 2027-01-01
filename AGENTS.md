@@ -27,12 +27,13 @@ There is **no `scripts` field in `package.json`** — no `npm test`, lint, typec
 - Diagnostics / control: `npx gigaam-ctl status|free|wake|report` (via the Unix control socket at `~/.dsh/speech-to-text/gigaam/control.sock`).
 - File transcription CLI: `npx gigaam-ctl transcribe <file> [--mode auto|inline|file] [--out path]` (spawns `--file-worker` directly; no plugin host needed).
 - Pre-download model: `npx gigaam-worker --fetch-model`.
-- Worker directly: `gigaam-worker --model <gguf> --model-dir <dir> --backend auto|gpu|cpu --max-audio-bytes N --window-ms N [--once | --max-requests N] [--file-worker] [--download] [--has-model]`.
+- Worker directly: `gigaam-worker --model <gguf> --model-dir <dir> --backend auto|gpu|cpu --max-audio-bytes N --window-ms N [--once | --max-requests N] [--file-worker] [--download] [--has-model] [--version]`.
 - JS tests: `node --test test/*.test.mjs` (no `scripts` field).
 
 ## Version coupling (easy to get wrong)
 
 - `package.json` version must match all five `worker/*/package.json`. `npm version` **does not** touch the worker packages — bump them by hand.
+- The Rust crate version in `rust/Cargo.toml` must match `package.json` too (`gigaam-worker --version` and `gigaam-ctl report` print it); update `rust/Cargo.lock` together with it.
 - Worker packages **must ship together** whenever the worker CLI/protocol changes (e.g. `--download`, `--has-model`, `inferenceSeconds`); an old binary fails preparation with `unknown argument`.
 - Changing the npm scope means updating four places together: `WORKER_SCOPE` in `lib/worker-path.mjs`, `optionalDependencies` in `package.json`, and the worker package `name`s.
 - `engines.dsh` in `package.json` and the version range in `market-index.json` must be bumped together.
