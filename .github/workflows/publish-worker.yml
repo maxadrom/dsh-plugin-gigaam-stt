@@ -39,7 +39,9 @@ jobs:
       - name: Download the release artifact
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download ${{ inputs.run-id }} --name ${{ inputs.triple }} --dir pkg --repo ${{ github.repository }}
+          RELEASE_RUN_ID: ${{ inputs.run-id }}
+          RELEASE_TRIPLE: ${{ inputs.triple }}
+        run: gh run download "$RELEASE_RUN_ID" --name "$RELEASE_TRIPLE" --dir pkg --repo "$GITHUB_REPOSITORY"
 
       # upload-artifact does not preserve POSIX file permissions (files come
       # back as 0644), so restore +x and verify it before publishing.
@@ -59,4 +61,4 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           bash scripts/verify-worker-package.sh pkg
-          (cd pkg && npm publish --access public)
+          bash scripts/publish-if-missing.sh pkg

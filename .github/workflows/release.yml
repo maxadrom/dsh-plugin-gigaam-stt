@@ -113,14 +113,21 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
 
+      # Stop before publishing anything when the manifests disagree with the tag.
+      - name: Verify release consistency
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: node scripts/check-release.mjs --tag "$RELEASE_TAG"
+
       # Worker packages first (they are optionalDependencies of the main package),
-      # then the main bundle.
+      # then the main bundle. Already-published versions are skipped so a
+      # partially failed release can be re-run without manual steps.
       - name: Publish worker packages and the main package
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           for d in dist/*/; do
             bash scripts/verify-worker-package.sh "$d"
-            (cd "$d" && npm publish --access public)
+            bash scripts/publish-if-missing.sh "$d"
           done
-          npm publish --access public
+          bash scripts/publish-if-missing.sh .

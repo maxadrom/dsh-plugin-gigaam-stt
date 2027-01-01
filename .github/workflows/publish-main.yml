@@ -15,7 +15,12 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+
+      # A manual publish still needs consistent manifests.
+      - name: Verify release consistency
+        run: node scripts/check-release.mjs
+
       - name: Publish the main bundle
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --access public
+        run: bash scripts/publish-if-missing.sh .
