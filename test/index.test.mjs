@@ -40,17 +40,19 @@ function boot(engineRoot) {
 	return { providers, tools, routes }
 }
 
-function request(route, { method = 'GET', body, peer } = {}) {
+function request(route, { method = 'GET', body, peer, headers = {} } = {}) {
 	return new Promise((resolve, reject) => {
 		const payload = body === undefined ? [] : [Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))]
 		const req = Readable.from(payload)
 		req.method = method
+		// Mutations default to the content-type the plugin client sends.
+		req.headers = { ...(method === 'PUT' || method === 'POST' ? { 'content-type': 'application/json' } : {}), ...headers }
 		const res = {
 			status: undefined,
 			headers: undefined,
 			writeHead(status, headers) { this.status = status; this.headers = headers },
 			end(text) {
-				try { resolve({ status: this.status, body: JSON.parse(text) }) } catch (error) { reject(error) }
+				try { resolve({ status: this.status, headers: this.headers, body: JSON.parse(text) }) } catch (error) { reject(error) }
 			},
 		}
 		Promise.resolve(route.handler(req, res, peer)).catch(reject)
@@ -105,4 +107,67 @@ test('settings endpoint: owner can read and write, others are refused, validatio
 
 	const method = await request(route, { method: 'DELETE', peer: owner })
 	assert.equal(method.status, 405)
+})
+
+test('settings endpoint refuses cross-site changes, non-JSON bodies and keeps the DSH 0.2 branch', async () => {
+	const engineRoot = mkdtempSync(join(tmpdir(), 'gigaam-index-'))
+	const { routes } = boot(engineRoot)
+	const route = routes[0]
+	const HOST = '127.0.0.1:3080'
+	const ORIGIN = `http://${HOST}`
+
+	// DSH 0.2.2 passes no peer at all: reads stay open, and a same-origin
+	// change still saves.
+	const anonymousRead = await request(route)
+	assert.equal(anonymousRead.status, 200)
+	const noPeerSameOrigin = await request(route, {
+		method: 'PUT',
+		headers: { host: HOST, origin: ORIGIN },
+		body: { timestamps: true },
+	})
+	assert.equal(noPeerSameOrigin.status, 200)
+	assert.equal(loadSettings(engineRoot).timestamps, true)
+
+	const crossSite = await request(route, {
+		method: 'PUT',
+		headers: { host: HOST, origin: 'http://evil.example', 'sec-fetch-site': 'cross-site' },
+		body: { outputDir: '~/evil' },
+	})
+	assert.equal(crossSite.status, 403)
+	const foreignOrigin = await request(route, {
+		method: 'PUT',
+		headers: { host: HOST, origin: 'http://evil.example' },
+		body: { outputDir: '~/evil' },
+	})
+	assert.equal(foreignOrigin.status, 403)
+	const opaqueOrigin = await request(route, {
+		method: 'PUT',
+		headers: { host: HOST, origin: 'null' },
+		body: { outputDir: '~/evil' },
+	})
+	assert.equal(opaqueOrigin.status, 403)
+	assert.deepEqual(loadSettings(engineRoot), { inlineMaxSeconds: 300, outputDir: '', timestamps: true })
+
+	const plainBody = await request(route, {
+		method: 'PUT',
+		headers: { 'content-type': 'text/plain', host: HOST },
+		body: '{bad',
+	})
+	assert.equal(plainBody.status, 415)
+	const noContentType = await request(route, {
+		method: 'PUT',
+		headers: { host: HOST, 'content-type': undefined },
+		body: '{"timestamps": false}',
+	})
+	assert.equal(noContentType.status, 415)
+	assert.equal(loadSettings(engineRoot).timestamps, true)
+
+	// A request shaped like the plugin client's: same-origin PUT with JSON.
+	const clientLike = await request(route, {
+		method: 'PUT',
+		headers: { host: HOST, origin: ORIGIN },
+		body: { settings: { inlineMaxSeconds: 60 } },
+	})
+	assert.equal(clientLike.status, 200)
+	assert.deepEqual(clientLike.body.settings, { inlineMaxSeconds: 60, outputDir: '', timestamps: true })
 })

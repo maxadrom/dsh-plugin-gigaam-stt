@@ -49,6 +49,19 @@ npx gigaam-ctl transcribe <file> [--mode auto|inline|file] [--out path]
 **«Голосовые заметки»** на странице плагина: `inlineMaxSeconds` (по умолчанию 300),
 `outputDir` (пусто — рабочая папка проекта), `timestamps`.
 
+Защита маршрута настроек `/dsh-plugin-gigaam-stt/api/settings`:
+
+- DSH ≥0.3.0 пропускает запрос к именованному маршруту через `webserver/authorize`:
+  соединенческий фенс соединения (`host-webserver` + `client/connection`) отклоняет
+  чужой `Origin` и `sec-fetch-site: cross-site` с 403 до вызова обработчика, а для
+  маршрута с политикой `required` (по умолчанию) в обработчик всегда передаётся
+  живой `peer` с `principal` владельца.
+- DSH 0.2.2-rc.5 передаёт обработчику `peer === undefined` и не проверяет источник —
+  поэтому эндпоинт сам отклоняет изменения (PUT/POST) с `sec-fetch-site: cross-site`
+  или чужим `Origin` (403), требует `content-type: application/json` (415) и
+  допускает запросы без `peer`, прошедшие проверку источника. Чтение (GET)
+  не ограничивается по источнику (ответы GET браузер всё равно не читает кросс-доменно).
+
 ## Конфигурация
 
 Патч бандла передаёт `engineRoot` через `dshHomePath`, путь следует за `DSH_HOME`.
