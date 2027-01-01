@@ -71,8 +71,21 @@ struct Args {
 }
 
 fn default_engine_root() -> PathBuf {
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
+    let home = engine_home(std::env::var("HOME").ok(), std::env::var("USERPROFILE").ok());
     Path::new(&home).join(".dsh").join("speech-to-text").join("gigaam")
+}
+
+/// Home directory for the engine root as a pure function over the environment
+/// values (tests never touch the process environment).
+///
+/// `HOME` first — as on macOS and Linux; then `USERPROFILE` — where the
+/// plugin's `os.homedir()` resolves on Windows (cmd and PowerShell leave `HOME`
+/// unset, so `--fetch-model` used to download the model into the current
+/// directory); then the current directory. Empty values behave as unset.
+fn engine_home(home: Option<String>, userprofile: Option<String>) -> String {
+    home.filter(|value| !value.is_empty())
+        .or_else(|| userprofile.filter(|value| !value.is_empty()))
+        .unwrap_or_else(|| ".".to_string())
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -423,6 +436,16 @@ mod tests {
     fn error_kind_codes_match_the_host_contract() {
         assert_eq!(ErrorKind::Audio.code(), "audio");
         assert_eq!(ErrorKind::Inference.code(), "inference");
+    }
+
+    /// The plugin resolves the model under `os.homedir()` (USERPROFILE on
+    /// Windows); `--fetch-model` must land the GGUF in the same place.
+    #[test]
+    fn engine_root_home_prefers_home_then_userprofile_then_cwd() {
+        assert_eq!(engine_home(Some("/home/u".into()), None), "/home/u");
+        assert_eq!(engine_home(None, Some("C:\\Users\\u".into())), "C:\\Users\\u");
+        assert_eq!(engine_home(None, None), ".");
+        assert_eq!(engine_home(Some(String::new()), Some("C:\\Users\\u".into())), "C:\\Users\\u");
     }
 }
 
