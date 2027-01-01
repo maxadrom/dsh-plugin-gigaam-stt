@@ -11,7 +11,13 @@
 //!     stdout  {"type": "ready", "model": "rnnt", "modelDir": "/..."}
 //!     stdin   {"id": 1, "wav": "<base64 16 kHz mono PCM16 WAV>", "language": "ru"}
 //!     stdout  {"id": 1, "type": "result", "text": "...", "audioSeconds": 4.24}
-//!     stdout  {"id": 1, "type": "error", "message": "..."}
+//!     stdout  {"id": 1, "type": "error", "code": "audio"|"inference", "message": "..."}
+//!
+//! The `code` field is additive: `audio` means the request itself is broken
+//! (no `wav`, bad base64, over the size limit, not a decodable WAV), so the
+//! host answers the caller immediately instead of retrying with a fresh
+//! process; `inference` means the model failed on a valid request. Older
+//! binaries omit `code` and older hosts ignore it.
 //!
 //! One-shot mode (`--once`), used as a fallback when the warm worker dies:
 //! one request on stdin, one result on stdout, exit.
@@ -306,22 +312,49 @@ pub(crate) fn emit(payload: Value) {
     let _ = stdout.flush();
 }
 
-fn transcribe(model: &Model, request: &Value, args: &Args) -> Result<(String, f32, f32), String> {
+/// Stable code of a per-request error frame, read by the host.
+///
+/// `Audio` — the request itself is broken (no `wav`, bad base64, over the
+/// size limit, not a decodable WAV): a fresh process or a CPU retry would fail
+/// the same way, so the host reports it immediately. `Inference` — the model
+/// failed while the request was valid.
+enum ErrorKind {
+    Audio,
+    Inference,
+}
+
+impl ErrorKind {
+    fn code(self) -> &'static str {
+        match self {
+            ErrorKind::Audio => "audio",
+            ErrorKind::Inference => "inference",
+        }
+    }
+}
+
+fn transcribe(
+    model: &Model,
+    request: &Value,
+    args: &Args,
+) -> Result<(String, f32, f32), (ErrorKind, String)> {
     let encoded = request
         .get("wav")
         .and_then(Value::as_str)
-        .ok_or("в запросе нет поля wav")?;
+        .ok_or((ErrorKind::Audio, "в запросе нет поля wav".to_string()))?;
     let raw = BASE64
         .decode(encoded)
-        .map_err(|error| format!("не удалось разобрать base64: {error}"))?;
+        .map_err(|error| (ErrorKind::Audio, format!("не удалось разобрать base64: {error}")))?;
     if raw.len() > args.max_audio_bytes {
-        return Err(format!(
-            "аудиофрагмент слишком большой: {} байт (лимит {})",
-            raw.len(),
-            args.max_audio_bytes
+        return Err((
+            ErrorKind::Audio,
+            format!(
+                "аудиофрагмент слишком большой: {} байт (лимит {})",
+                raw.len(),
+                args.max_audio_bytes
+            ),
         ));
     }
-    let decoded = audio::decode_wav(&raw)?;
+    let decoded = audio::decode_wav(&raw).map_err(|error| (ErrorKind::Audio, error))?;
     if decoded.samples.len() < audio::SR / 10 {
         return Ok((String::new(), decoded.seconds, 0.0));
     }
@@ -330,7 +363,7 @@ fn transcribe(model: &Model, request: &Value, args: &Args) -> Result<(String, f3
     let started = Instant::now();
     let transcript = model
         .transcribe_long(&decoded.samples, &options, |_| ControlFlow::Continue(()))
-        .map_err(|error| format!("ошибка распознавания: {error}"))?;
+        .map_err(|error| (ErrorKind::Inference, format!("ошибка распознавания: {error}")))?;
     let inference_seconds = started.elapsed().as_secs_f32();
     Ok((transcript.text.trim().to_string(), decoded.seconds, inference_seconds))
 }
@@ -345,9 +378,14 @@ fn handle(model: &Model, request: &Value, args: &Args) {
             "audioSeconds": (seconds * 100.0).round() / 100.0,
             "inferenceSeconds": (inference_seconds * 100.0).round() / 100.0,
         })),
-        Err(message) => {
+        Err((kind, message)) => {
             log(&format!("запрос {id} не выполнен: {message}"));
-            emit(json!({ "id": id, "type": "error", "message": message }));
+            emit(json!({
+                "id": id,
+                "type": "error",
+                "code": kind.code(),
+                "message": message,
+            }));
         }
     }
 }
@@ -371,6 +409,20 @@ fn read_request(line: &str) -> Option<Value> {
             log(&format!("некорректный JSON-запрос: {error}"));
             None
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Pins the protocol strings the JS host branches on (additive field,
+    /// see the module docs): renaming them would silently change the fallback
+    /// behavior for every installed worker.
+    #[test]
+    fn error_kind_codes_match_the_host_contract() {
+        assert_eq!(ErrorKind::Audio.code(), "audio");
+        assert_eq!(ErrorKind::Inference.code(), "inference");
     }
 }
 

@@ -82,8 +82,10 @@ if (once) {
 					return;
 				}
 				if (CONFIG.hang) continue;
-				if (CONFIG.errorCode) {
-					send({ id: message.id, type: 'error', code: CONFIG.errorCode, message: CONFIG.errorMessage ?? 'ошибка распознавания' });
+				if (CONFIG.errorCode || CONFIG.errorWithoutCode) {
+					const frame = { id: message.id, type: 'error', message: CONFIG.errorMessage ?? 'ошибка распознавания' };
+					if (CONFIG.errorCode) frame.code = CONFIG.errorCode;
+					send(frame);
 					continue;
 				}
 				send({ id: message.id, type: 'result', text: CONFIG.text ?? 'тёплый ответ', audioSeconds: 1.2, inferenceSeconds: 0.05 });
@@ -215,6 +217,51 @@ test('a request beyond the queue limit is rejected without spawning a worker', {
 		assert.equal(spawnLog(fake).trim(), 'warm')
 		await assert.rejects(first, /не завершилось за 300 мс/)
 		assert.equal((await worker.status()).phase, 'standby')
+	} finally {
+		await worker.dispose()
+	}
+})
+
+test('an audio-code error frame rejects the request without a one-shot spawn', { skip: IS_WINDOWS }, async () => {
+	const fake = makeFakeWorker({ errorCode: 'audio', errorMessage: 'это не WAV-файл' })
+	const warnings = []
+	const worker = makeWorker(fake)
+	worker.logger = { ...SILENT, warn: message => warnings.push(String(message)) }
+	try {
+		await assert.rejects(worker.transcribe({ audio: AUDIO }), /не WAV-файл/)
+		assert.equal(spawnLog(fake).trim(), 'warm')
+		assert.equal(warnings.some(message => message.includes('тёплый воркер недоступен')), false)
+		// An input error is not a process failure: the warm worker stays up.
+		const status = await worker.status()
+		assert.equal(status.phase, 'ready')
+		assert.equal(typeof status.pid, 'number')
+	} finally {
+		await worker.dispose()
+	}
+})
+
+test('an error frame without a code (old binary) keeps the one-shot chain', { skip: IS_WINDOWS }, async () => {
+	const fake = makeFakeWorker({ errorWithoutCode: true, errorMessage: 'что-то сломалось' })
+	const warnings = []
+	const worker = makeWorker(fake)
+	worker.logger = { ...SILENT, warn: message => warnings.push(String(message)) }
+	try {
+		const result = await worker.transcribe({ audio: AUDIO })
+		assert.equal(result.text, 'одноразовый ответ')
+		assert.match(spawnLog(fake), /once/)
+		assert.equal(warnings.some(message => message.includes('тёплый воркер недоступен')), true)
+	} finally {
+		await worker.dispose()
+	}
+})
+
+test('an inference-code error frame keeps the one-shot chain', { skip: IS_WINDOWS }, async () => {
+	const fake = makeFakeWorker({ errorCode: 'inference', errorMessage: 'ошибка распознавания' })
+	const worker = makeWorker(fake)
+	try {
+		const result = await worker.transcribe({ audio: AUDIO })
+		assert.equal(result.text, 'одноразовый ответ')
+		assert.match(spawnLog(fake), /once/)
 	} finally {
 		await worker.dispose()
 	}
