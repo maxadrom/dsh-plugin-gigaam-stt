@@ -64,7 +64,11 @@ if (once) {
 		// the process, so the frame is always delivered before any kill.
 		send({ type: 'fatal', message: CONFIG.fatalMessage ?? 'первый старт падает' });
 	} else {
-		send({ type: 'ready' });
+		if (CONFIG.readyDelay) {
+			setTimeout(() => send({ type: 'ready' }), CONFIG.readyDelay);
+		} else {
+			send({ type: 'ready' });
+		}
 		let buffer = '';
 		process.stdin.setEncoding('utf8');
 		process.stdin.on('data', chunk => {
@@ -139,7 +143,7 @@ test('status before the first start is idle without a pid', async () => {
 })
 
 test('fatal on start rejects warm() with standby and no pid; next start recovers', { skip: IS_WINDOWS }, async () => {
-	const fake = makeFakeWorker({ fatalFirstStart: true })
+	const fake = makeFakeWorker({ fatalFirstStart: true, readyDelay: 200 })
 	const worker = makeWorker(fake)
 	try {
 		await assert.rejects(worker.warm(), /первый старт падает/)
@@ -148,7 +152,10 @@ test('fatal on start rejects warm() with standby and no pid; next start recovers
 		assert.equal(failed.pid, undefined)
 		assert.equal(spawnLog(fake).trim(), 'warm')
 
-		await worker.warm()
+		const warm = worker.warm()
+		await untilSpawnLog(fake, /warm\nwarm/)
+		assert.equal((await worker.status()).phase, 'starting')
+		await warm
 		const recovered = await worker.status()
 		assert.equal(recovered.phase, 'ready')
 		assert.equal(typeof recovered.pid, 'number')
@@ -259,6 +266,20 @@ test('an inference-code error frame keeps the one-shot chain', { skip: IS_WINDOW
 	const fake = makeFakeWorker({ errorCode: 'inference', errorMessage: 'ошибка распознавания' })
 	const worker = makeWorker(fake)
 	try {
+		const result = await worker.transcribe({ audio: AUDIO })
+		assert.equal(result.text, 'одноразовый ответ')
+		assert.match(spawnLog(fake), /once/)
+	} finally {
+		await worker.dispose()
+	}
+})
+
+test('an inference timeout keeps the one-shot chain', { skip: IS_WINDOWS }, async () => {
+	const fake = makeFakeWorker({ hang: true })
+	const worker = makeWorker(fake, { inferenceTimeoutMs: 300 })
+	try {
+		// The warm request times out; the fallback runs a one-shot, which
+		// answers, so the dictation survives the process-level failure.
 		const result = await worker.transcribe({ audio: AUDIO })
 		assert.equal(result.text, 'одноразовый ответ')
 		assert.match(spawnLog(fake), /once/)

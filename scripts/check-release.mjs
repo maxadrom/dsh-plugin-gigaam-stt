@@ -16,9 +16,11 @@
  * one line per problem. The reusable logic lives in `checkRelease()`.
  */
 
-import { readdirSync, readFileSync, realpathSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { isDirectRun } from '../lib/direct-run.mjs'
 
 /**
  * Check the release manifests.
@@ -41,14 +43,15 @@ export function checkRelease({ main, workers, tag }) {
 	const optional = main?.optionalDependencies ?? {}
 	const referenced = Object.entries(optional).filter(([name]) => name.includes('gigaam-worker-'))
 	for (const [name, version] of referenced) {
-		const dir = Object.entries(workers).find(([, manifest]) => manifest?.name === name)
-		if (dir === undefined) {
+		const found = Object.entries(workers).find(([, manifest]) => manifest?.name === name)
+		if (found === undefined) {
 			problems.push(`основной манифест: optionalDependencies ссылается на ${name}, но worker-манифеста с таким именем нет`)
 			continue
 		}
-		if (version !== workers[dir[0]]?.version) {
+		const [dirName, manifest] = found
+		if (version !== manifest?.version) {
 			problems.push(
-				`основной манифест: ${name} указан с версией ${version}, worker/${dir[0]} имеет ${workers[dir[0]]?.version}`,
+				`основной манифест: ${name} указан с версией ${version}, worker/${dirName} имеет ${manifest?.version}`,
 			)
 		}
 	}
@@ -76,18 +79,7 @@ function loadState(root) {
 	return { main, workers }
 }
 
-/** Whether this module is the entry point (imports must stay side-effect free). */
-function isDirectRun() {
-	const entry = process.argv[1]
-	if (typeof entry !== 'string' || entry === '') return false
-	try {
-		return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))
-	} catch {
-		return false
-	}
-}
-
-if (isDirectRun()) {
+if (isDirectRun(import.meta.url)) {
 	const tagIndex = process.argv.indexOf('--tag')
 	const tag = tagIndex >= 0 ? process.argv[tagIndex + 1] : undefined
 	const root = fileURLToPath(new URL('..', import.meta.url))

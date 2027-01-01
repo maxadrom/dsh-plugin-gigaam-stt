@@ -56,10 +56,9 @@ fn reject_known_unsupported(path: &Path) -> Result<(), FileError> {
             "формат AMR/AMR-WB не поддерживается. Пересохраните запись в M4A, WAV, MP3, FLAC или OGG/Vorbis.",
         ));
     }
-    if (bytes.starts_with(b"OggS") && bytes.windows(8).any(|window| window == b"OpusHead"))
-        || ext == "opus"
-        || (bytes.starts_with(b"OggS") && bytes.windows(8).any(|window| window == b"OpusTags"))
-    {
+    let is_ogg = bytes.starts_with(b"OggS");
+    let opus_marker = |marker: &[u8]| is_ogg && bytes.windows(8).any(|window| window == marker);
+    if opus_marker(b"OpusHead") || ext == "opus" || opus_marker(b"OpusTags") {
         return Err(FileError::new(
             "unsupported-format",
             "формат OGG/Opus не поддерживается. Пересохраните запись в M4A, WAV, MP3, FLAC или OGG/Vorbis.",

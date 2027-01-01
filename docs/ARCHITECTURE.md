@@ -52,7 +52,7 @@ npx gigaam-ctl transcribe <file> [--mode auto|inline|file] [--out path]
 Защита маршрута настроек `/dsh-plugin-gigaam-stt/api/settings`:
 
 - DSH ≥0.3.0 пропускает запрос к именованному маршруту через `webserver/authorize`:
-  соединенческий фенс соединения (`host-webserver` + `client/connection`) отклоняет
+  проверка источника в составе DSH (`host-webserver` + `client/connection`) отклоняет
   чужой `Origin` и `sec-fetch-site: cross-site` с 403 до вызова обработчика, а для
   маршрута с политикой `required` (по умолчанию) в обработчик всегда передаётся
   живой `peer` с `principal` владельца.

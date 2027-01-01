@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { checkRelease } from '../scripts/check-release.mjs'
 
@@ -10,7 +11,7 @@ import { checkRelease } from '../scripts/check-release.mjs'
 function loadRealState() {
 	const main = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 	const workers = {}
-	const workerRoot = new URL('../worker/', import.meta.url).pathname
+	const workerRoot = fileURLToPath(new URL('../worker/', import.meta.url))
 	for (const dir of readdirSync(workerRoot)) {
 		workers[dir] = JSON.parse(readFileSync(join(workerRoot, dir, 'package.json'), 'utf8'))
 	}
@@ -92,7 +93,7 @@ test('a stale or version-mismatched optionalDependencies reference is rejected',
 })
 
 test('the CLI passes on the current checkout and fails on a mismatch', () => {
-	const script = new URL('../scripts/check-release.mjs', import.meta.url).pathname
+	const script = fileURLToPath(new URL('../scripts/check-release.mjs', import.meta.url))
 	const ok = spawnSync(process.execPath, [script], { encoding: 'utf8' })
 	assert.equal(ok.status, 0, ok.stderr)
 	assert.match(ok.stdout, /ок — dsh-plugin-gigaam-stt/)

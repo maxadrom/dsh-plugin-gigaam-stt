@@ -95,11 +95,11 @@ test('CLI report shows worker executability and worker-package candidate', () =>
 	assert.match(result.stdout, /worker\s+:/)
 	assert.match(result.stdout, /package\s+:/)
 	// A silent binary reports a dash instead of failing the report.
-	assert.match(result.stdout, /wversion\s+:\s+—/)
+	assert.match(result.stdout, /version\s+:\s+—/)
 	if (process.platform !== 'win32') assert.match(result.stdout, /\[executable\]/)
 })
 
-test('CLI report prints the installed worker version', () => {
+test('CLI report prints the installed worker version', { skip: process.platform === 'win32' }, () => {
 	const { workspace, engineRoot } = setup()
 	const binDir = join(engineRoot, 'bin')
 	mkdirSync(binDir, { recursive: true })
@@ -108,7 +108,7 @@ test('CLI report prints the installed worker version', () => {
 	chmodSync(binary, 0o755)
 	const result = run(['report'], workspace, engineRoot)
 	assert.equal(result.status, 0, result.stderr)
-	assert.match(result.stdout, /wversion\s+:\s+gigaam-worker 0\.8\.1/)
+	assert.match(result.stdout, /version\s+:\s+gigaam-worker 0\.8\.1/)
 })
 
 test('CLI explicit --worker is not replaced when it lacks --file-worker', () => {

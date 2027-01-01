@@ -9,8 +9,9 @@
 set -euo pipefail
 
 dir="${1:?usage: publish-if-missing.sh <package-dir>}"
-name="$(node -p "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')).name" "$dir/package.json")"
-version="$(node -p "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')).version" "$dir/package.json")"
+info="$(node -p "const p = JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')); [p.name, p.version].join(' ')" "$dir/package.json")"
+name="${info%% *}"
+version="${info#* }"
 
 if npm view "$name@$version" version >/dev/null 2>&1; then
   echo "publish-if-missing: $name@$version уже в реестре — пропускаю"
