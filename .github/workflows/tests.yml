@@ -1,0 +1,42 @@
+name: tests
+
+# Every change gets the JS and Rust test suites plus Rust static analysis;
+# the worker-lifecycle defects slipped through when tests ran manually only.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  js:
+    name: JS tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: node --test test/*.test.mjs
+
+  rust:
+    name: Rust tests and lints
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Unit tests
+        run: cargo test --manifest-path rust/Cargo.toml
+
+      # Lint findings are errors, test targets included; formatting stays out.
+      - name: Clippy
+        run: cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings

@@ -429,30 +429,6 @@ fn read_request(line: &str) -> Option<Value> {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Pins the protocol strings the JS host branches on (additive field,
-    /// see the module docs): renaming them would silently change the fallback
-    /// behavior for every installed worker.
-    #[test]
-    fn error_kind_codes_match_the_host_contract() {
-        assert_eq!(ErrorKind::Audio.code(), "audio");
-        assert_eq!(ErrorKind::Inference.code(), "inference");
-    }
-
-    /// The plugin resolves the model under `os.homedir()` (USERPROFILE on
-    /// Windows); `--fetch-model` must land the GGUF in the same place.
-    #[test]
-    fn engine_root_home_prefers_home_then_userprofile_then_cwd() {
-        assert_eq!(engine_home(Some("/home/u".into()), None), "/home/u");
-        assert_eq!(engine_home(None, Some("C:\\Users\\u".into())), "C:\\Users\\u");
-        assert_eq!(engine_home(None, None), ".");
-        assert_eq!(engine_home(Some(String::new()), Some("C:\\Users\\u".into())), "C:\\Users\\u");
-    }
-}
-
 fn main() -> std::process::ExitCode {
     let args = match parse_args() {
         Ok(args) => args,
@@ -555,4 +531,28 @@ fn main() -> std::process::ExitCode {
         }
     }
     std::process::ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Pins the protocol strings the JS host branches on (additive field,
+    /// see the module docs): renaming them would silently change the fallback
+    /// behavior for every installed worker.
+    #[test]
+    fn error_kind_codes_match_the_host_contract() {
+        assert_eq!(ErrorKind::Audio.code(), "audio");
+        assert_eq!(ErrorKind::Inference.code(), "inference");
+    }
+
+    /// The plugin resolves the model under `os.homedir()` (USERPROFILE on
+    /// Windows); `--fetch-model` must land the GGUF in the same place.
+    #[test]
+    fn engine_root_home_prefers_home_then_userprofile_then_cwd() {
+        assert_eq!(engine_home(Some("/home/u".into()), None), "/home/u");
+        assert_eq!(engine_home(None, Some("C:\\Users\\u".into())), "C:\\Users\\u");
+        assert_eq!(engine_home(None, None), ".");
+        assert_eq!(engine_home(Some(String::new()), Some("C:\\Users\\u".into())), "C:\\Users\\u");
+    }
 }

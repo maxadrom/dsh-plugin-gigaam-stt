@@ -235,7 +235,7 @@ fn transcribe_range(
     }
     match result {
         Ok(_) => {
-            let done = (global_offset_ms as u64) + (pcm.len() as u64 * 1000 / SR as u64);
+            let done = global_offset_ms + (pcm.len() as u64 * 1000 / SR as u64);
             progress.emit("transcribe", done, false);
             Ok(())
         }
@@ -255,7 +255,7 @@ fn run_transcription(
     total_ms: u64,
 ) -> Result<(u64, u64, f64, f32), (FileError, bool)> {
     let window = window_ms.clamp(5_000, 30_000);
-    let buffer_limit_ms = (window as usize * 3).max(60_000).min(180_000);
+    let buffer_limit_ms = (window as usize * 3).clamp(60_000, 180_000);
     let max_buffer = buffer_limit_ms * SR / 1000;
 
     let mut decoder = FileDecoder::open(path).map_err(|error| (error, false))?;

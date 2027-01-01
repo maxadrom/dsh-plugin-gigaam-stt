@@ -61,8 +61,7 @@ fn parse_wav(raw: &[u8]) -> Result<Wav, String> {
             let bits = u16::from_le_bytes(body[14..16].try_into().unwrap());
             // WAVE_FORMAT_EXTENSIBLE: the real format is the subformat GUID's first two bytes.
             let effective = if audio_format == 0xFFFE && size >= 40 {
-                let sub = u16::from_le_bytes(body[24..26].try_into().unwrap());
-                sub
+                u16::from_le_bytes(body[24..26].try_into().unwrap())
             } else {
                 audio_format
             };

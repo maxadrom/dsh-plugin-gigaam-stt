@@ -263,10 +263,8 @@ impl FileDecoder {
         }
         out.clear();
         resampler.finish(&mut out);
-        if !out.is_empty() && !on_samples(&out) {
-            return Ok(false);
-        }
-        Ok(true)
+        // `false` tells the caller to stop; an empty tail keeps the stream going.
+        Ok(out.is_empty() || on_samples(&out))
     }
 }
 
@@ -303,18 +301,18 @@ impl StreamingResampler {
         let start = self.total_in;
         let end = start + input.len() as u64;
         let mut local: Vec<f32> = Vec::with_capacity(input.len() + 1);
-        let local_start: i64;
-        match self.prev {
+        // The carried previous sample prepends one position: indexes shift by one.
+        let local_start = match self.prev {
             Some(prev) => {
                 local.push(prev);
                 local.extend_from_slice(input);
-                local_start = start as i64 - 1;
+                start as i64 - 1
             }
             None => {
                 local.extend_from_slice(input);
-                local_start = start as i64;
+                start as i64
             }
-        }
+        };
         loop {
             let left = self.pos.floor() as i64;
             let right = left + 1;
