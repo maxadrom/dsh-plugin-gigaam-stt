@@ -267,6 +267,27 @@ test('worker error frame removes temporary file and propagates code', async () =
 	assert.equal(tempFiles(workspace).length, 0)
 })
 
+test('a recording without recognized speech returns no-speech text and creates no file', async () => {
+	const { config, settings, audio, workspace } = setup({ audioSeconds: 400, segments: [] })
+	const result = await transcribeFile({ config, settings, file: audio, workspaceDir: workspace })
+	assert.equal(result.mode, 'inline')
+	assert.equal(result.text, '')
+	assert.equal(result.reason, 'no-speech')
+	assert.equal(existsSync(join(workspace, 'audio.md')), false)
+	assert.equal(tempFiles(workspace).length, 0)
+})
+
+test('explicit --out with no speech leaves the destination untouched', async () => {
+	const { config, settings, audio, workspace } = setup({ audioSeconds: 400, segments: [] })
+	const out = join(workspace, 'custom.md')
+	writeFileSync(out, 'old')
+	const result = await transcribeFile({ config, settings, file: audio, mode: 'file', outPath: out, workspaceDir: workspace })
+	assert.equal(result.mode, 'inline')
+	assert.equal(result.reason, 'no-speech')
+	assert.equal(readFileSync(out, 'utf8'), 'old')
+	assert.equal(tempFiles(workspace).length, 0)
+})
+
 test('abort sends cancel, rejects with AbortError and cleans temp files', async () => {
 	const { config, settings, audio, workspace } = setup({
 		audioSeconds: 400,

@@ -56,7 +56,7 @@ fn reject_known_unsupported(path: &Path) -> Result<(), FileError> {
             "формат AMR/AMR-WB не поддерживается. Пересохраните запись в M4A, WAV, MP3, FLAC или OGG/Vorbis.",
         ));
     }
-    if bytes.starts_with(b"OggS") && bytes.windows(8).any(|window| window == b"OpusHead")
+    if (bytes.starts_with(b"OggS") && bytes.windows(8).any(|window| window == b"OpusHead"))
         || ext == "opus"
         || (bytes.starts_with(b"OggS") && bytes.windows(8).any(|window| window == b"OpusTags"))
     {
@@ -198,7 +198,6 @@ impl FileDecoder {
             .map(|frames| frames.saturating_mul(1000) / u64::from(sample_rate))
             .filter(|value| *value > 0);
 
-        let _ = channels;
         Ok(Self { format, decoder, track_id, sample_rate, total_ms })
     }
 
@@ -345,25 +344,16 @@ impl StreamingResampler {
         if self.identity || self.total_in == 0 {
             return;
         }
+        let Some(last) = self.prev else {
+            return;
+        };
+        // Only the final tail is handled here; earlier samples were emitted
+        // while the corresponding chunk was available. The last input sample is
+        // reused for the remaining output positions, which affects at most one
+        // output frame.
         let end = self.total_in as i64;
-        loop {
-            let left = self.pos.floor() as i64;
-            if left >= end {
-                break;
-            }
-            let right = (left + 1).min(end - 1);
-            let (a, b) = match self.prev {
-                Some(last) => {
-                    let a = if left == end - 1 { last } else { last };
-                    (a, if right == left { last } else { last })
-                }
-                None => break,
-            };
-            // Only the final tail is handled here; earlier samples were emitted
-            // while the corresponding chunk was available. Extrapolate with the
-            // last sample, which affects at most one output frame.
-            let _ = (a, b, right);
-            out.push(a.clamp(-1.0, 1.0));
+        while (self.pos.floor() as i64) < end {
+            out.push(last.clamp(-1.0, 1.0));
             self.pos += self.step;
         }
     }

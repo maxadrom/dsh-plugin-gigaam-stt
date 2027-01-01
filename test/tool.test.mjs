@@ -83,6 +83,8 @@ test('tool schema, description and render', () => {
 	assert.match(tool.description, /текстом/)
 	const inline = tool.output.render({}, { mode: 'inline', text: 'Привет', audioSeconds: 2, paragraphs: 1, chars: 6, reason: 'duration' })
 	assert.deepEqual(inline, [{ type: 'text', text: 'Привет' }])
+	const silence = tool.output.render({}, { mode: 'inline', text: '', audioSeconds: 3, paragraphs: 0, chars: 0, reason: 'no-speech' })
+	assert.deepEqual(silence, [{ type: 'text', text: '(речь не распознана)' }])
 	const file = tool.output.render({}, {
 		mode: 'file', path: '/tmp/note.md', preview: 'Превью', audioSeconds: 400,
 		paragraphs: 3, chars: 900, reason: 'duration', timestamps: true,

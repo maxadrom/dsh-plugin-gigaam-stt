@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync, existsSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -133,4 +133,60 @@ test('CLI argument errors and missing file', () => {
 	const missing = run(['transcribe', join(workspace, 'none.m4a'), '--worker', worker], workspace, engineRoot)
 	assert.equal(missing.status, 1)
 	assert.match(missing.stderr, /файл не найден/)
+})
+
+function noSpeechWorker(dir) {
+	const path = join(dir, 'no-speech-worker.mjs')
+	writeFileSync(path, `#!/usr/bin/env node
+console.log(JSON.stringify({ type: 'ready' }));
+let buffer = '';
+process.stdin.on('data', chunk => {
+	buffer += chunk;
+	while (true) {
+		const n = buffer.indexOf('\\n');
+		if (n < 0) break;
+		const line = buffer.slice(0, n).trim();
+		buffer = buffer.slice(n + 1);
+		if (!line) continue;
+		const message = JSON.parse(line);
+		if (message.type === 'cancel') { console.log(JSON.stringify({ id: message.id, type: 'cancelled' })); setTimeout(() => process.exit(0), 5); continue; }
+		setTimeout(() => {
+			console.log(JSON.stringify({ id: message.id, type: 'start', audioSeconds: 400 }));
+			console.log(JSON.stringify({ id: message.id, type: 'result', audioSeconds: 400, paragraphs: 0, chars: 0, inferenceSeconds: 0.01 }));
+			setTimeout(() => process.exit(0), 5);
+		}, 5);
+	}
+});
+`)
+	chmodSync(path, 0o755)
+	return path
+}
+
+test('CLI reports "речь не распознана" and creates no Markdown for silence', () => {
+	const { dir, workspace, engineRoot, audio } = setup()
+	const result = run(['transcribe', audio, '--worker', noSpeechWorker(dir)], workspace, engineRoot)
+	assert.equal(result.status, 0, result.stderr)
+	assert.equal(result.stdout.trim(), '')
+	assert.match(result.stderr, /речь не распознана/)
+	assert.equal(existsSync(join(workspace, 'memo.md')), false)
+})
+
+test('importing the CLI module prints nothing and does not exit', () => {
+	setup()
+	const result = spawnSync(process.execPath, [
+		'-e',
+		`await import(${JSON.stringify(CLI)}); console.log('imported-ok')`,
+	], { encoding: 'utf8', timeout: 15000 })
+	assert.equal(result.status, 0, result.stderr)
+	assert.equal(result.stdout.trim(), 'imported-ok')
+})
+
+test('CLI runs through a symlink like npm/npx bin', { skip: process.platform === 'win32' }, () => {
+	const { dir, engineRoot } = setup()
+	const link = join(dir, 'gigaam-ctl-link')
+	symlinkSync(CLI, link)
+	// A temp engine root keeps the test off any real provider's control socket.
+	const result = spawnSync(process.execPath, [link, 'status', '--engine-root', engineRoot], { encoding: 'utf8', timeout: 15000 })
+	assert.equal(result.status, 2, result.stderr)
+	assert.match(result.stdout, /not-running/)
 })
